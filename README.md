@@ -187,7 +187,7 @@ Open **Settings**, create or select a server profile, and enter:
 
 Save the settings. When a configured primary or secondary profile connects successfully, the application switches to it immediately; restarting the application is not required.
 
-Passwords are stored in the current Windows user's **Credential Manager**. The JSON settings file stores only a credential reference, not the password. Existing plaintext profile passwords are migrated to Credential Manager when the settings are loaded.
+Passwords are stored in the current Windows user's **Credential Manager**. The JSON settings file stores only an application-scoped credential reference, not the password. Existing plaintext profile passwords are migrated to Credential Manager when the settings are loaded. If the credential is unavailable (for example, after moving `config.json` to another Windows account or PC), the application asks you to re-enter the password; unrelated settings can still be saved. A failed connection test also does not discard other settings, and the current live connection remains active until a profile connects successfully.
 
 ### 3. Load and Analyze Your Library
 
