@@ -1,8 +1,9 @@
 import logging
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from api.navidrome_client import NavidromeClient
+from core.app import Application
 from core.context import AppContext
 
 
@@ -36,6 +37,77 @@ class AppContextConnectionTests(unittest.TestCase):
             "favorites_service", "mix_service", "scheduler_service",
         ):
             self.assertIs(getattr(context, property_name), services[property_name])
+
+
+class ApplicationConnectionSwitchTests(unittest.TestCase):
+    def _make_application(self):
+        app = Application.__new__(Application)
+        app._client = Mock()
+        app._scheduler_service = Mock()
+        app._settings = Mock()
+        app._settings.get.return_value = False
+        app._logger = Mock()
+        app._cache_manager = Mock()
+        app._blacklist_service = Mock()
+        app._preset_service = Mock()
+        app._context = Mock()
+        return app
+
+    @patch("core.app.SchedulerService")
+    @patch("core.app.MixService")
+    @patch("core.app.MixGenerator")
+    @patch("core.app.FavoritesService")
+    @patch("core.app.LibraryAnalyzer")
+    @patch("core.app.MixHistoryService")
+    @patch("core.app.HistoryService")
+    @patch("core.app.PlaylistService")
+    @patch("core.app.LibraryService")
+    def test_switch_rebuilds_services_and_closes_old_client(
+        self, library_cls, playlist_cls, history_cls, mix_history_cls,
+        analyzer_cls, favorites_cls, generator_cls, mix_service_cls, scheduler_cls,
+    ):
+        app = self._make_application()
+        old_client = app._client
+        old_scheduler = app._scheduler_service
+        client = Mock(server_url="https://navidrome.example", username="user")
+        favorites_cls.return_value.sync_favorites.side_effect = RuntimeError("sync failed")
+
+        app._apply_connection_client(client)
+
+        old_scheduler.stop.assert_called_once_with()
+        old_client.close.assert_called_once_with()
+        client.close.assert_not_called()
+        self.assertIs(app._client, client)
+        self.assertIs(app._context.replace_connection_services.call_args.kwargs["client"], client)
+        self.assertIs(app._scheduler_service, scheduler_cls.return_value)
+
+    @patch("core.app.SchedulerService")
+    @patch("core.app.MixService", side_effect=RuntimeError("service construction failed"))
+    @patch("core.app.MixGenerator")
+    @patch("core.app.FavoritesService")
+    @patch("core.app.LibraryAnalyzer")
+    @patch("core.app.MixHistoryService")
+    @patch("core.app.HistoryService")
+    @patch("core.app.PlaylistService")
+    @patch("core.app.LibraryService")
+    def test_failed_switch_keeps_old_runtime_services_and_closes_candidate(
+        self, library_cls, playlist_cls, history_cls, mix_history_cls,
+        analyzer_cls, favorites_cls, generator_cls, mix_service_cls, scheduler_cls,
+    ):
+        app = self._make_application()
+        old_client = app._client
+        old_scheduler = app._scheduler_service
+        client = Mock(server_url="https://navidrome.example", username="user")
+
+        with self.assertRaisesRegex(RuntimeError, "service construction failed"):
+            app._apply_connection_client(client)
+
+        self.assertIs(app._client, old_client)
+        self.assertIs(app._scheduler_service, old_scheduler)
+        client.close.assert_called_once_with()
+        old_client.close.assert_not_called()
+        old_scheduler.stop.assert_called_once_with()
+        app._context.replace_connection_services.assert_not_called()
 
 
 if __name__ == "__main__":
