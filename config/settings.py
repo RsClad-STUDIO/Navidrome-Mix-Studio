@@ -143,7 +143,7 @@ class Settings:
             else:
                 self._logger.warning("Ignoring invalid legacy global credential reference.")
             migration_needed = True
-        if migration_needed:
+        if migration_needed or self._pending_credential_cleanup:
             self.save()
 
     def save(self) -> None:
@@ -159,7 +159,7 @@ class Settings:
                     continue
                 source = source_profiles[index] if isinstance(source_profiles, list) and index < len(source_profiles) and isinstance(source_profiles[index], dict) else None
                 password = str(profile.pop("password", "") or "")
-                missing = bool(profile.pop("credential_missing", False))
+                missing = bool(profile.get("credential_missing", False))
                 try:
                     target = self._validated_target(profile.get("credential_target"))
                 except CredentialTargetError:
@@ -174,12 +174,15 @@ class Settings:
                         source["credential_target"] = target
                         source.pop("credential_missing", None)
                 elif missing:
+                    profile["credential_missing"] = True
                     if target:
                         profile["credential_target"] = target
                         new_targets.add(target)
                     if source is not None:
                         if target:
                             source["credential_target"] = target
+                        else:
+                            source.pop("credential_target", None)
                         source["credential_missing"] = True
                 else:
                     profile.pop("credential_target", None)
