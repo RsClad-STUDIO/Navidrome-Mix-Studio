@@ -94,6 +94,32 @@ class Settings:
             connection.pop("credential_target", None)
 
         migration_needed = False
+        global_password = connection.pop("password", None)
+        global_target = connection.get("credential_target")
+        global_target_transferred = False
+        if profiles:
+            primary_name = self._data.get("server", {}).get("primary")
+            primary_profile = next(
+                (item for item in profiles if isinstance(item, dict) and item.get("name") == primary_name),
+                None,
+            )
+            if primary_profile is None:
+                primary_profile = next((item for item in profiles if isinstance(item, dict)), None)
+            if primary_profile and not primary_profile.get("password") and not primary_profile.get("credential_target"):
+                if global_password:
+                    primary_profile["password"] = str(global_password)
+                    if self._is_valid_target(global_target):
+                        primary_profile["credential_target"] = global_target
+                        global_target_transferred = True
+                    migration_needed = True
+                elif self._is_valid_target(global_target):
+                    primary_profile["credential_target"] = global_target
+                    global_target_transferred = True
+                    migration_needed = True
+                elif global_target:
+                    primary_profile["credential_missing"] = True
+                    migration_needed = True
+
         for profile in profiles:
             if not isinstance(profile, dict):
                 continue
@@ -138,11 +164,11 @@ class Settings:
                 self._known_credential_targets.add(target)
 
         # profiles方式へ移行した後のglobal passwordは利用しません。
-        if "password" in connection:
-            connection.pop("password", None)
+        if global_password is not None:
             migration_needed = True
+        connection.pop("password", None)
         global_target = connection.pop("credential_target", None)
-        if global_target:
+        if global_target and not global_target_transferred:
             if self._is_valid_target(global_target):
                 self._pending_credential_cleanup.add(global_target)
             else:
