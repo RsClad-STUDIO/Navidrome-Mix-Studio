@@ -179,7 +179,10 @@ class Application:
                 client, self._cache_manager, self._logger
             )
             if client.server_url:
-                favorites_service.sync_favorites()
+                try:
+                    favorites_service.sync_favorites()
+                except Exception as exc:
+                    self._logger.warning("Favorites sync after connection switch failed: %s", exc)
 
             mix_generator = MixGenerator(
                 library_service=library_service,
