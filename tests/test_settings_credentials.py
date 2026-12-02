@@ -148,6 +148,25 @@ class SettingsCredentialTests(unittest.TestCase):
         self.assertNotIn("password", saved["connection"])
         self.assertNotIn("password", saved["profiles"][0])
 
+    def test_legacy_global_password_is_assigned_to_primary_profile_without_password(self):
+        self.path.write_text(json.dumps({
+            "server": {"primary": "Home"},
+            "profiles": [{
+                "name": "Home", "url": "http://localhost", "username": "legacy-user",
+            }],
+            "connection": {
+                "server_url": "http://localhost", "username": "legacy-user",
+                "password": "legacy-password",
+            },
+        }), encoding="utf-8")
+        settings = Settings(str(self.path), credential_store=self.store)
+        profile = settings.get("profiles")[0]
+        self.assertEqual(profile["password"], "legacy-password")
+        self.assertTrue(profile["credential_target"])
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertNotIn("password", saved["connection"])
+        self.assertNotIn("password", saved["profiles"][0])
+
     def test_store_write_failure_never_writes_plaintext(self):
         class FailingStore(FakeCredentialStore):
             def set_password(self, target, password):
