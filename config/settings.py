@@ -104,6 +104,7 @@ class Settings:
                 target = None
                 profile.pop("credential_target", None)
                 profile["credential_missing"] = True
+                migration_needed = True
 
             if "password" in profile:
                 password = str(profile.pop("password") or "")
@@ -119,7 +120,11 @@ class Settings:
                 migration_needed = True
                 profile["password"] = password
             elif target:
-                password = self._credential_store.get_password(target)
+                try:
+                    password = self._credential_store.get_password(target)
+                except Exception as exc:
+                    self._logger.warning("Credential lookup failed for a server profile: %s", exc)
+                    password = None
                 if password is None:
                     profile["password"] = ""
                     profile["credential_missing"] = True
@@ -170,6 +175,7 @@ class Settings:
                     target = target or self._new_target()
                     self._credential_store.set_password(target, password)
                     profile["credential_target"] = target
+                    profile.pop("credential_missing", None)
                     if source is not None:
                         source["credential_target"] = target
                         source.pop("credential_missing", None)
