@@ -4,12 +4,14 @@ import unittest
 from pathlib import Path
 
 from config.settings import Settings
+from models.server_profile import ServerProfile
 
 
 class FakeCredentialStore:
     def __init__(self):
         self.values = {}
         self.deleted = []
+        self.fail_delete = False
 
     def set_password(self, target, password):
         self.values[target] = password
@@ -19,6 +21,8 @@ class FakeCredentialStore:
 
     def delete_password(self, target):
         self.deleted.append(target)
+        if self.fail_delete:
+            raise RuntimeError("delete unavailable")
         self.values.pop(target, None)
 
 
@@ -37,25 +41,19 @@ class SettingsCredentialTests(unittest.TestCase):
             "name": "Home", "url": "http://localhost", "username": "user",
             "password": "secret",
         }])
-
         settings.save()
-
-        saved = json.loads(self.path.read_text(encoding="utf-8"))
-        profile = saved["profiles"][0]
+        profile = json.loads(self.path.read_text(encoding="utf-8"))["profiles"][0]
         self.assertNotIn("password", profile)
+        self.assertNotIn("credential_missing", profile)
         self.assertTrue(profile["credential_target"].startswith("NavidromeMixStudio/"))
         self.assertEqual(self.store.values[profile["credential_target"]], "secret")
 
     def test_load_migrates_legacy_plaintext_password(self):
-        self.path.write_text(json.dumps({
-            "profiles": [{
-                "name": "Home", "url": "http://localhost",
-                "username": "user", "password": "legacy-secret",
-            }]
-        }), encoding="utf-8")
-
+        self.path.write_text(json.dumps({"profiles": [{
+            "name": "Home", "url": "http://localhost", "username": "user",
+            "password": "legacy-secret",
+        }]}), encoding="utf-8")
         settings = Settings(str(self.path), credential_store=self.store)
-
         self.assertEqual(settings.get("profiles")[0]["password"], "legacy-secret")
         saved = json.loads(self.path.read_text(encoding="utf-8"))
         self.assertNotIn("password", saved["profiles"][0])
@@ -69,55 +67,96 @@ class SettingsCredentialTests(unittest.TestCase):
             "password": "secret",
         }])
         settings.save()
+        self.assertEqual(Settings(str(self.path), credential_store=self.store).get("profiles")[0]["password"], "secret")
 
-        reloaded = Settings(str(self.path), credential_store=self.store)
-        self.assertEqual(reloaded.get("profiles")[0]["password"], "secret")
-
-    def test_repeated_saves_keep_the_same_credential_target(self):
+    def test_gui_model_roundtrip_preserves_credential_target(self):
         settings = Settings(str(self.path), credential_store=self.store)
         settings.set("profiles", [{
             "name": "Home", "url": "http://localhost", "username": "user",
             "password": "secret",
         }])
-
         settings.save()
-        first_target = settings.get("profiles")[0]["credential_target"]
+        first = settings.get("profiles")[0]["credential_target"]
+        model = ServerProfile.from_dict(settings.get("profiles")[0])
+        settings.set("profiles", [model.to_dict()])
         settings.save()
-        second_target = settings.get("profiles")[0]["credential_target"]
-
-        self.assertEqual(first_target, second_target)
+        self.assertEqual(settings.get("profiles")[0]["credential_target"], first)
         self.assertEqual(len(self.store.values), 1)
 
-    def test_clearing_profile_password_deletes_saved_credential(self):
+    def test_missing_credential_is_preserved_for_unrelated_settings_save(self):
+        target = "NavidromeMixStudio/00000000-0000-0000-0000-000000000000"
+        self.path.write_text(json.dumps({"profiles": [{
+            "name": "Home", "url": "http://localhost", "username": "user",
+            "credential_target": target,
+        }]}), encoding="utf-8")
+        settings = Settings(str(self.path), credential_store=self.store)
+        self.assertTrue(settings.get("profiles")[0]["credential_missing"])
+        settings.set("language", "en")
+        settings.save()
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["profiles"][0]["credential_target"], target)
+        self.assertNotIn("password", saved["profiles"][0])
+
+    def test_invalid_target_is_not_passed_to_credential_store(self):
         settings = Settings(str(self.path), credential_store=self.store)
         settings.set("profiles", [{
-            "name": "Home", "url": "http://localhost", "username": "user",
-            "password": "secret",
+            "name": "Bad", "url": "", "username": "user", "password": "",
+            "credential_target": "OtherApp/credential",
+        }])
+        settings.save()
+        self.assertEqual(self.store.values, {})
+        self.assertEqual(self.store.deleted, [])
+
+    def test_failed_credential_deletion_is_persisted_for_retry(self):
+        settings = Settings(str(self.path), credential_store=self.store)
+        settings.set("profiles", [{
+            "name": "Home", "url": "", "username": "user", "password": "secret",
         }])
         settings.save()
         target = settings.get("profiles")[0]["credential_target"]
+        self.store.fail_delete = True
+        settings.set("profiles", [])
+        settings.save()
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertIn(target, saved["pending_credential_cleanup"])
+        self.assertIn(target, settings._known_credential_targets)
 
+    def test_clearing_password_deletes_credential(self):
+        settings = Settings(str(self.path), credential_store=self.store)
         settings.set("profiles", [{
-            "name": "Home", "url": "http://localhost", "username": "user",
-            "password": "", "credential_target": target,
+            "name": "Home", "url": "", "username": "user", "password": "secret",
         }])
         settings.save()
-
+        target = settings.get("profiles")[0]["credential_target"]
+        settings.set("profiles", [{
+            "name": "Home", "url": "", "username": "user", "password": "",
+            "credential_target": target,
+        }])
+        settings.save()
         self.assertNotIn(target, self.store.values)
-        saved = json.loads(self.path.read_text(encoding="utf-8"))
-        self.assertNotIn("credential_target", saved["profiles"][0])
 
-    def test_credential_store_failure_does_not_write_plaintext(self):
+    def test_legacy_global_connection_is_migrated_to_local_profile(self):
+        self.path.write_text(json.dumps({"connection": {
+            "server_url": "http://localhost", "username": "legacy-user",
+            "password": "legacy-password",
+        }}), encoding="utf-8")
+        settings = Settings(str(self.path), credential_store=self.store)
+        profile = settings.get("profiles")[0]
+        self.assertEqual(profile["name"], "Local")
+        self.assertEqual(profile["password"], "legacy-password")
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertNotIn("password", saved["connection"])
+        self.assertNotIn("password", saved["profiles"][0])
+
+    def test_store_write_failure_never_writes_plaintext(self):
         class FailingStore(FakeCredentialStore):
             def set_password(self, target, password):
                 raise RuntimeError("store unavailable")
-
         settings = Settings(str(self.path), credential_store=FailingStore())
         settings.set("profiles", [{
             "name": "Home", "url": "http://localhost", "username": "user",
             "password": "secret",
         }])
-
         with self.assertRaisesRegex(RuntimeError, "store unavailable"):
             settings.save()
         self.assertFalse(self.path.exists())
