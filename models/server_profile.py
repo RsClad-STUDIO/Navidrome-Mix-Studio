@@ -12,6 +12,7 @@ class ServerProfile:
     password: str
     extra_settings: dict = field(default_factory=dict)
     credential_target: Optional[str] = None
+    credential_missing: bool = False
 
     def to_dict(self) -> dict:
         # passwordはSettings.save()がWindows Credential Managerへ退避します。
@@ -21,6 +22,7 @@ class ServerProfile:
             "username": self.username,
             "password": self.password,
             "credential_target": self.credential_target,
+            "credential_missing": self.credential_missing,
             "extra_settings": self.extra_settings,
         }
 
@@ -33,6 +35,7 @@ class ServerProfile:
             password=data.get("password", ""),
             extra_settings=data.get("extra_settings", {}),
             credential_target=data.get("credential_target"),
+            credential_missing=bool(data.get("credential_missing", False)),
         )
 
 
