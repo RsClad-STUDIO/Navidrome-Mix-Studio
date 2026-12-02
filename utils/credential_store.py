@@ -2,6 +2,7 @@
 
 import ctypes
 import os
+import re
 from ctypes import wintypes
 
 
@@ -36,6 +37,14 @@ class WindowsCredentialStore:
     CRED_TYPE_GENERIC = 1
     CRED_PERSIST_LOCAL_MACHINE = 2
     ERROR_NOT_FOUND = 1168
+    TARGET_PATTERN = re.compile(
+        r"^NavidromeMixStudio/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    )
+
+    @classmethod
+    def _validate_target(cls, target: str) -> None:
+        if not isinstance(target, str) or not cls.TARGET_PATTERN.fullmatch(target):
+            raise ValueError("Invalid Navidrome Mix Studio credential target.")
 
     @staticmethod
     def _api():
@@ -63,8 +72,7 @@ class WindowsCredentialStore:
             ) from exc
 
     def set_password(self, target: str, password: str) -> None:
-        if not target:
-            raise ValueError("Credential target must not be empty.")
+        self._validate_target(target)
         blob = password.encode("utf-8")
         if len(blob) > 2560:
             raise CredentialStoreError("Credential exceeds the Windows 2560-byte limit.")
@@ -87,8 +95,7 @@ class WindowsCredentialStore:
             )
 
     def get_password(self, target: str):
-        if not target:
-            return None
+        self._validate_target(target)
         api = self._api()
         pointer = ctypes.POINTER(_CREDENTIALW)()
         if not api.CredReadW(
@@ -116,8 +123,7 @@ class WindowsCredentialStore:
             api.CredFree(pointer)
 
     def delete_password(self, target: str) -> None:
-        if not target:
-            return
+        self._validate_target(target)
         api = self._api()
         if not api.CredDeleteW(target, self.CRED_TYPE_GENERIC, 0):
             error = ctypes.get_last_error()
