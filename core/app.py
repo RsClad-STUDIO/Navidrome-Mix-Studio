@@ -161,10 +161,13 @@ class Application:
         """接続先を切り替え、接続依存サービスを再構築します。"""
         old_client = self._client
         old_scheduler = self._scheduler_service
-        if old_scheduler:
-            old_scheduler.stop()
+        scheduler_stopped = False
 
         try:
+            if old_scheduler:
+                old_scheduler.stop()
+                scheduler_stopped = True
+
             namespace = f"{client.server_url}|{client.username}"
             library_service = LibraryService(client, self._logger)
             playlist_service = PlaylistService(client, self._logger)
@@ -205,8 +208,11 @@ class Application:
             )
         except Exception:
             client.close()
-            if old_scheduler and self._settings.get("scheduler.enabled", False):
-                self._apply_scheduler_settings()
+            if scheduler_stopped and self._settings.get("scheduler.enabled", False):
+                try:
+                    self._apply_scheduler_settings()
+                except Exception:
+                    self._logger.exception("Failed to restore the previous scheduler after connection switch failure.")
             raise
 
         self._client = client
