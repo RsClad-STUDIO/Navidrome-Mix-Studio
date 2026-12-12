@@ -1,7 +1,6 @@
 """プレイリストの生成・操作を担当するサービス。 (Phase 13.5 連携修正版)"""
 
 import logging
-from typing import Optional
 
 from api.navidrome_client import NavidromeClient
 from models.playlist import Playlist
