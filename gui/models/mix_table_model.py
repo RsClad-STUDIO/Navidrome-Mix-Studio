@@ -1,6 +1,6 @@
 """Phase 13.2: MixTableModel - Consistent Reason Mapping & Hardcode-Free."""
 
-from typing import Any, ClassVar, Optional
+from typing import Any, ClassVar
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
