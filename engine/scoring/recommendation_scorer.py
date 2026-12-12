@@ -10,11 +10,11 @@ class RecommendationScorer:
 
     @staticmethod
     def rank(
-        candidates: List[Song],
-        selected_favorites: List[Song],
+        candidates: list[Song],
+        selected_favorites: list[Song],
         limit: int,
-        context: Dict,
-    ) -> List[Song]:
+        context: dict,
+    ) -> list[Song]:
         is_discovery_mode = context.get("discovery_mode", False)
         favorite_artists = {
             song.artist for song in selected_favorites if song.artist

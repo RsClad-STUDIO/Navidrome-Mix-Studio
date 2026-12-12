@@ -1,13 +1,15 @@
 import random
-from typing import List, Dict, Any
-from .base_strategy import BaseStrategy
-from models.song import Song
+from typing import Any, Dict, List
+
 from models.music_score import MusicScore
+from models.song import Song
+
+from .base_strategy import BaseStrategy
 from .strategy_config import DailyMixConfig
 
 
 class DailyStrategy(BaseStrategy):
-    def generate(self, scored_list: List[MusicScore], days_map: Dict[str, int], limit: int, clean_pool: List[Song], context: Dict[str, Any]) -> List[Song]:
+    def generate(self, scored_list: list[MusicScore], days_map: dict[str, int], limit: int, clean_pool: list[Song], context: dict[str, Any]) -> list[Song]:
         raw_candidates = []
         # 比率の計算
         n_fav = int(limit * DailyMixConfig.RATIO_FAVORITE)

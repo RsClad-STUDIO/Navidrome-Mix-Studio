@@ -1,6 +1,9 @@
 import math
-from .base_score import BaseScore
+
 from models.song import Song
+
+from .base_score import BaseScore
+
 
 class RecentScore(BaseScore):
     def calculate(self, song: Song, **kwargs) -> float:

@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
-from typing import Dict, Any, List
+from typing import Any, Dict, List
+
 
 @dataclass
 class UtilizationRow:
@@ -49,16 +50,16 @@ class StatisticsData:
     gen_time_ms: int
     confidence: int
     
-    utilization: List[UtilizationRow]
+    utilization: list[UtilizationRow]
     rotation: RotationStats
     scores: ScoreStats
     diversity: DiversityStats
     
     strat_initial_count: int
     refill_total: int
-    refill_sources: Dict[str, int]
+    refill_sources: dict[str, int]
     
-    strat_composition: Dict[str, int]
-    final_composition: Dict[str, int]
+    strat_composition: dict[str, int]
+    final_composition: dict[str, int]
     
-    disc_stats: Dict[str, Any] = field(default_factory=dict)
+    disc_stats: dict[str, Any] = field(default_factory=dict)
