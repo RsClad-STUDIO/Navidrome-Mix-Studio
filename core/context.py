@@ -1,7 +1,6 @@
 """アプリケーション全体の共有状態と依存関係を保持するコンテキストモジュール。"""
 
 import logging
-from typing import Optional
 
 from api.navidrome_client import NavidromeClient
 from cache.cache_manager import CacheManager
