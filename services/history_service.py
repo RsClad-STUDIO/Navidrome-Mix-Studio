@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Optional
 
 from models.history import HistoryEntry
 from models.song import Song
