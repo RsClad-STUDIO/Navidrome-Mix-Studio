@@ -1,5 +1,5 @@
 from collections import Counter
-from typing import List, Optional
+from typing import Optional
 
 from models.song import Song
 from utils.title_normalizer import TitleNormalizer

@@ -1,7 +1,7 @@
 """ライブラリ比率に基づく適応型（Adaptive）期待値および減衰計算モジュール。"""
 
 import math
-from typing import Dict, List, Tuple
+
 
 from models.library_profile import LibraryProfile
 from models.song import Song

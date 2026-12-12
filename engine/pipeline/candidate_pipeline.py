@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 from engine.scoring.calculator import ScoringCalculator
 from models.music_score import MusicScore

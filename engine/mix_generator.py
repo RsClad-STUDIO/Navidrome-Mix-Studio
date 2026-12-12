@@ -2,7 +2,7 @@ import logging
 import random
 import time
 from datetime import datetime
-from typing import List
+
 
 from engine.factory.strategy_factory import StrategyFactory
 from engine.filters.diversity_engine import DiversityEngine
