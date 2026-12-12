@@ -1,7 +1,7 @@
 """Phase 13.2: MixPage - Playlist Name Internationalization Implementation."""
 
 from datetime import datetime  # 譌･譎ょ叙蠕礼畑
-from typing import ClassVar, TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
