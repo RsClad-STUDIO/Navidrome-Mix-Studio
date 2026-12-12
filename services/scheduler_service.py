@@ -3,7 +3,7 @@
 import logging
 import threading
 from datetime import datetime
-from typing import Optional
+from typing import ClassVar, Optional
 
 from PySide6.QtCore import QThread, Signal
 
@@ -124,14 +124,14 @@ class SchedulerWorker(QThread):
 class SchedulerService:
     """自動Mix生成スケジューラーの管理を行うサービス。"""
 
-    SUPPORTED_MODES = {"daily", "interval", "startup"}
-    SUPPORTED_PRESETS = {
+    SUPPORTED_MODES: ClassVar[set[str]] = {"daily", "interval", "startup"}
+    SUPPORTED_PRESETS: ClassVar[set[str]] = {
         "Daily Mix",
         "Favorites Mix",
         "Discovery Mix",
         "Forgotten Favorites",
     }
-    PRESET_ALIASES = {
+    PRESET_ALIASES: ClassVar[dict[str, str]] = {
         "Recent": "Favorites Mix",
         "Favorite": "Favorites Mix",
         "Favorites": "Favorites Mix",
@@ -159,7 +159,7 @@ class SchedulerService:
     ) -> None:
         """設定に従ってスケジューラーを起動します。"""
         if mode not in self.SUPPORTED_MODES:
-            raise ValueError("Unsupported scheduler mode: %s" % mode)
+            raise ValueError(f"Unsupported scheduler mode: {mode}")
 
         self.stop()
 

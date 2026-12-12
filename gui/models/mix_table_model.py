@@ -1,6 +1,6 @@
 """Phase 13.2: MixTableModel - Consistent Reason Mapping & Hardcode-Free."""
 
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
@@ -9,7 +9,7 @@ from services.translation import TKey, TranslationManager, tr
 
 
 class MixTableModel(QAbstractTableModel):
-    REASON_MAP = {
+    REASON_MAP: ClassVar[dict[str, TKey]] = {
         "favorite": TKey.STRAT_METHOD_FAVORITE, "star": TKey.STRAT_METHOD_FAVORITE,
         "recent": TKey.STRAT_METHOD_RECENT, "recently_played": TKey.STRAT_METHOD_RECENT,
         "discovery": TKey.STRAT_METHOD_DISCOVERY, "random_discovery": TKey.STRAT_METHOD_DISCOVERY,
@@ -38,7 +38,7 @@ class MixTableModel(QAbstractTableModel):
         self._scored_dict = {score.song.id: score for score in scored_list}
         self.layoutChanged.emit()
 
-    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
+    def rowCount(self, parent: QModelIndex = _INVALID_MODEL_INDEX) -> int:
         return len(self._songs) if not parent.isValid() else 0
 
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:

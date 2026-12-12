@@ -1,7 +1,7 @@
 """Phase 13.2: MixPage - Playlist Name Internationalization Implementation."""
 
 from datetime import datetime  # 譌･譎ょ叙蠕礼畑
-from typing import TYPE_CHECKING, Optional
+from typing import ClassVar, Optional, TYPE_CHECKING
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -31,7 +31,7 @@ class MixPage(QWidget):
     """選曲戦略の切り替えとMix生成を行うメイン画面。"""
 
     # UI uses stable preset IDs only; execution is handled by MixGenerator's StrategyFactory.
-    STRATEGIES = [
+    STRATEGIES: ClassVar[list[str]] = [
         "Daily Mix",
         "Favorites Mix",
         "Discovery Mix",

@@ -2,13 +2,13 @@
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 
 class Settings:
     """JSON形式の設定ファイルを管理するクラス。"""
 
-    DEFAULT_SETTINGS: dict[str, Any] = {
+    DEFAULT_SETTINGS: ClassVar[dict[str, Any]] = {
         "language": "ja",
 
 
