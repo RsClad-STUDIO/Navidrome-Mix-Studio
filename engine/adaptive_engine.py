@@ -2,7 +2,6 @@
 
 import math
 
-
 from models.library_profile import LibraryProfile
 from models.song import Song
 
