@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 
-
 @dataclass
 class ServerProfile:
     """サーバー接続設定を保持するプロファイルモデル。"""
