@@ -7,7 +7,6 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 from models.song import Song
 from services.translation import TKey, TranslationManager, tr
 
-
 _INVALID_MODEL_INDEX = QModelIndex()
 
 
