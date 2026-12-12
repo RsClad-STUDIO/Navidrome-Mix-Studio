@@ -212,9 +212,18 @@ class PlaylistManagerPage(QWidget):
         selected = self.table_playlists.selectedItems()
         if not selected: return
         playlist: Playlist = selected[0].data(Qt.ItemDataRole.UserRole)
-        if QMessageBox.question(self, tr(TKey.DIALOG_DELETE_PLAYLIST_TITLE), tr(TKey.DIALOG_DELETE_PLAYLIST_MSG, name=playlist.name), QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes:
-            if self._context.playlist_service.delete_playlist(playlist.id):
-                self.refresh_playlists(); self._clear_details()
+        if (
+            QMessageBox.question(
+                self,
+                tr(TKey.DIALOG_DELETE_PLAYLIST_TITLE),
+                tr(TKey.DIALOG_DELETE_PLAYLIST_MSG, name=playlist.name),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            == QMessageBox.StandardButton.Yes
+            and self._context.playlist_service.delete_playlist(playlist.id)
+        ):
+            self.refresh_playlists()
+            self._clear_details()
 
     def _on_cleanup_clicked(self) -> None:
         cutoff = datetime.now() - timedelta(days=self.spin_cleanup_days.value())
@@ -227,7 +236,7 @@ class PlaylistManagerPage(QWidget):
                     playlist_date = raw_date
                 elif isinstance(raw_date, str) and raw_date:
                     playlist_date = datetime.fromisoformat(
-                        raw_date.replace("Z", "+00:00")
+                        raw_date
                     )
                 else:
                     continue

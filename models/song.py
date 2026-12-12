@@ -30,7 +30,7 @@ class Song:
         last_played = None
         if last_played_raw:
             try:
-                dt = datetime.fromisoformat(str(last_played_raw).replace("Z", "+00:00"))
+                dt = datetime.fromisoformat(str(last_played_raw))
                 # Convert aware timestamps to local time before dropping tzinfo,
                 # matching HistoryService's local-naive comparison convention.
                 if dt.tzinfo is not None:

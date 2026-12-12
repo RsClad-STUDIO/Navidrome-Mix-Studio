@@ -35,11 +35,12 @@ class HistoryService:
             p_at = getattr(h, "played_at", None) or getattr(h, "played", None)
             if sid and p_at:
                 try:
-                    dt = self._make_naive(p_at if isinstance(p_at, datetime) else datetime.fromisoformat(str(p_at).replace('Z', '+00:00')))
+                    dt = self._make_naive(p_at if isinstance(p_at, datetime) else datetime.fromisoformat(str(p_at)))
                     diff = max(0, (now - dt).days)
                     if sid not in days_map or diff < days_map[sid]:
                         days_map[sid] = diff
-                except (ValueError, TypeError, OverflowError): continue
+                except (ValueError, TypeError, OverflowError) as exc:
+                    self._logger.debug("Skipping invalid history timestamp: %s", exc)
 
         # B: 楽曲メタデータからの再構築
         for s in all_songs:

@@ -1,7 +1,7 @@
 """再生履歴情報を表すデータモデル。"""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone, UTC
+from datetime import UTC, datetime
 from typing import Any, Optional
 
 
@@ -40,7 +40,7 @@ class HistoryEntry:
                     )
                 elif isinstance(time_val, str):
                     parsed = datetime.fromisoformat(
-                        time_val.replace("Z", "+00:00")
+                        time_val
                     )
                     played_at_val = (
                         parsed.replace(tzinfo=UTC)
