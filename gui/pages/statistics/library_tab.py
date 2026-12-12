@@ -1,9 +1,21 @@
 """Phase 13.2: LibraryTab - Polished & Hardcode-Free."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QPushButton, QScrollArea, QGridLayout, QLabel, QTableWidgetItem, QMessageBox
+from PySide6.QtWidgets import (
+    QGridLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from services.translation import TKey, tr
+
 from .components import StatCard, ValueLabel, create_standard_table
-from services.translation import tr, TKey
+
 
 class LibraryTab(QWidget):
     def __init__(self, context):

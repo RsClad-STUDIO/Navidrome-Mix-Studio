@@ -1,7 +1,16 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QGroupBox, QVBoxLayout, QLabel, QFrame, QTableWidget, QHeaderView
-from services.translation import tr, TKey
+from PySide6.QtWidgets import (
+    QFrame,
+    QGroupBox,
+    QHeaderView,
+    QLabel,
+    QTableWidget,
+    QVBoxLayout,
+)
+
+from services.translation import TKey, tr
+
 
 class StatCard(QGroupBox):
     """デザインガイドラインに基づいた共通カードコンポーネント"""

@@ -3,24 +3,31 @@
 Phase 13.4: プレイリスト管理、Aboutダイアログ、および全言語切替の統合。
 """
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
-from utils.path_utils import get_resource_path
 from PySide6.QtWidgets import (
-    QHBoxLayout, QMainWindow, QPushButton, QStackedWidget,
-    QVBoxLayout, QWidget, QLabel, QMessageBox
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
 )
-from pathlib import Path
-from PySide6.QtGui import QIcon
 
 from core.context import AppContext
-from gui.pages.mix_page import MixPage
-from gui.pages.statistics.statistics_page import StatisticsPage
-from gui.pages.playlist_manager_page import PlaylistManagerPage
-from gui.pages.blacklist_page import BlacklistPage
-from gui.pages.settings_page import SettingsPage
 from gui.dialogs.about_dialog import AboutDialog
-from services.translation import tr, TKey, TranslationManager
+from gui.pages.blacklist_page import BlacklistPage
+from gui.pages.mix_page import MixPage
+from gui.pages.playlist_manager_page import PlaylistManagerPage
+from gui.pages.settings_page import SettingsPage
+from gui.pages.statistics.statistics_page import StatisticsPage
+from services.translation import TKey, TranslationManager, tr
+from utils.path_utils import get_resource_path
+
 
 class MainWindow(QMainWindow):
 

@@ -1,9 +1,11 @@
 """ライブラリや本体のライセンス本文を表示するダイアログ。"""
 
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QPlainTextEdit, QDialogButtonBox
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QDialog, QDialogButtonBox, QPlainTextEdit, QVBoxLayout
+
+from services.translation import TKey, tr
 from utils.path_utils import get_resource_path
-from services.translation import tr, TKey
+
 
 class LicenseDialog(QDialog):
     def __init__(self, parent, filename: str, title: str):

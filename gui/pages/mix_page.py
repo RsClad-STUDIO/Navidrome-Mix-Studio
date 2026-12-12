@@ -1,16 +1,27 @@
 """Phase 13.2: MixPage - Playlist Name Internationalization Implementation."""
 
-from datetime import datetime  # 日時取得用
-from typing import List, Optional, TYPE_CHECKING
+from datetime import datetime  # 譌･譎ょ叙蠕礼畑
+from typing import TYPE_CHECKING, List, Optional
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QMessageBox, QPushButton, QSpinBox, QTableView, QVBoxLayout, QWidget,
+    QCheckBox,
+    QComboBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QTableView,
+    QVBoxLayout,
+    QWidget,
 )
 
 from gui.models.mix_table_model import MixTableModel
 from models.song import Song
-from services.translation import tr, TKey, TranslationManager
+from services.translation import TKey, TranslationManager, tr
 
 if TYPE_CHECKING:
     from core.context import AppContext
@@ -29,8 +40,8 @@ class MixPage(QWidget):
 
     def __init__(self, context: "AppContext") -> None:
         super().__init__()
-        self._context: "AppContext" = context
-        self._current_songs: List[Song] = []
+        self._context: AppContext = context
+        self._current_songs: list[Song] = []
         self._save_in_progress = False
         
         self._init_ui()

@@ -2,11 +2,23 @@
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QScrollArea, 
-    QFrame, QGridLayout, QLabel, QProgressBar, QMessageBox, QTableWidgetItem
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QScrollArea,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
+
+from services.translation import TKey, tr
+
 from .components import StatCard, ValueLabel, create_standard_table
-from services.translation import tr, TKey
+
 
 class ReportTab(QWidget):
     def __init__(self, context):

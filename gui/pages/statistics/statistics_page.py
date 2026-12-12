@@ -1,6 +1,9 @@
 from typing import TYPE_CHECKING
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QTabWidget
-from services.translation import tr, TKey, TranslationManager
+
+from PySide6.QtWidgets import QTabWidget, QVBoxLayout, QWidget
+
+from services.translation import TKey, TranslationManager, tr
+
 from .library_tab import LibraryTab
 from .report_tab import ReportTab
 

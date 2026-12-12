@@ -1,16 +1,26 @@
 """アプリケーション情報を表示する About ダイアログ。"""
 
 import webbrowser
-from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
-    QPushButton, QGridLayout, QFrame, QDialogButtonBox
-)
+
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont, QDesktopServices
+from PySide6.QtGui import QDesktopServices, QFont
+from PySide6.QtWidgets import (
+    QDialog,
+    QDialogButtonBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+)
+
 from core.app_info import AppInfo
-from services.translation import tr, TKey
-from .license_dialog import LicenseDialog
+from services.translation import TKey, tr
 from utils.path_utils import get_resource_path
+
+from .license_dialog import LicenseDialog
+
 
 class AboutDialog(QDialog):
     def __init__(self, parent=None):

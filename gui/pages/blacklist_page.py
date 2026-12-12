@@ -1,6 +1,7 @@
 """Phase 13.1: Blocklist管理ページの国際化および名称統一対応（クラス名互換性維持版）。"""
 
 from typing import TYPE_CHECKING
+
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -12,7 +13,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from services.translation import tr, TKey, TranslationManager
+
+from services.translation import TKey, TranslationManager, tr
 
 if TYPE_CHECKING:
     from core.context import AppContext
@@ -26,7 +28,7 @@ class BlacklistPage(QWidget):
 
     def __init__(self, context: "AppContext") -> None:
         super().__init__()
-        self._context: "AppContext" = context
+        self._context: AppContext = context
         self._init_ui()
         
         # 翻訳シグナルの接続

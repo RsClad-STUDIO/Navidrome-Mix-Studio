@@ -1,8 +1,11 @@
-from typing import List, Dict, Any
-from .base_strategy import BaseStrategy
-from models.song import Song
+from typing import Any, Dict, List
+
 from models.music_score import MusicScore
+from models.song import Song
+
+from .base_strategy import BaseStrategy
 from .strategy_config import ForgottenMixConfig
+
 
 class ForgottenStrategy(BaseStrategy):
     """
@@ -10,7 +13,7 @@ class ForgottenStrategy(BaseStrategy):
     1. お気に入りの中で、30日以上聴いていない曲を最優先。
     2. お気に入り以外で、再生回数が 1回以上 かつ 60日以上聴いていない曲を補充。
     """
-    def generate(self, scored_list: List[MusicScore], days_map: Dict[str, int], limit: int, clean_pool: List[Song], context: Dict[str, Any]) -> List[Song]:
+    def generate(self, scored_list: list[MusicScore], days_map: dict[str, int], limit: int, clean_pool: list[Song], context: dict[str, Any]) -> list[Song]:
         raw_candidates = []
         
         # --- レイヤー1: 忘れ去られたお気に入り (Starあり) ---
