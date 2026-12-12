@@ -1,8 +1,9 @@
 """Navidromeのお気に入り（Star）データを取得・同期・管理するサービス。"""
 
-import logging
 import hashlib
+import logging
 from typing import Optional, Set
+
 from api.navidrome_client import NavidromeClient
 from cache.cache_manager import CacheManager
 
@@ -13,16 +14,16 @@ class FavoritesService:
     def __init__(
         self,
         client: NavidromeClient,
-        cache_manager: Optional[CacheManager] = None,
-        logger: Optional[logging.Logger] = None,
+        cache_manager: CacheManager | None = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         self._client = client
         self._cache_manager = cache_manager
         self._logger = logger or logging.getLogger(__name__)
 
-        self._starred_song_ids: Set[str] = set()
-        self._starred_artist_names: Set[str] = set()
-        self._starred_album_names: Set[str] = set()
+        self._starred_song_ids: set[str] = set()
+        self._starred_artist_names: set[str] = set()
+        self._starred_album_names: set[str] = set()
 
     def sync_favorites(self) -> None:
         """Navidrome APIまたはキャッシュからFavorites情報を最新化します。"""

@@ -2,6 +2,7 @@
 
 import logging
 from typing import List, Optional
+
 from api.navidrome_client import NavidromeClient
 from models.playlist import Playlist
 from models.song import Song
@@ -11,12 +12,12 @@ class PlaylistService:
     """プレイリストに関する処理を管理するサービス。"""
 
     def __init__(
-        self, client: NavidromeClient, logger: Optional[logging.Logger] = None
+        self, client: NavidromeClient, logger: logging.Logger | None = None
     ) -> None:
         self._client = client
         self._logger = logger or logging.getLogger(__name__)
 
-    def fetch_playlists(self) -> List[Playlist]:
+    def fetch_playlists(self) -> list[Playlist]:
         """全プレイリストを取得します。"""
         try:
             raw = self._client.get_playlists()
@@ -26,8 +27,8 @@ class PlaylistService:
             return []
 
     def create_playlist(
-        self, name: str, song_ids: List[str]
-    ) -> Optional[Playlist]:
+        self, name: str, song_ids: list[str]
+    ) -> Playlist | None:
         """新規プレイリストを作成します。"""
         try:
             raw_playlist = self._client.create_playlist(name, song_ids)
@@ -46,7 +47,7 @@ class PlaylistService:
             self._logger.error(f"Failed to delete playlist {playlist_id}: {e}")
             return False
 
-    def get_playlist_songs(self, playlist_id: str) -> List[Song]:
+    def get_playlist_songs(self, playlist_id: str) -> list[Song]:
         """プレイリスト内の楽曲一覧を取得します。"""
         try:
             raw = self._client.get_playlist(playlist_id)
@@ -62,9 +63,9 @@ class PlaylistService:
     def create_mix_playlist(
         self,
         mix_name: str,
-        songs: List[Song],
+        songs: list[Song],
         auto_overwrite: bool = True,
-    ) -> Optional[Playlist]:
+    ) -> Playlist | None:
         """
         Mix用プレイリストを新規保存または自動上書きします。
         """

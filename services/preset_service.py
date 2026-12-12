@@ -4,6 +4,7 @@ import json
 import logging
 from pathlib import Path
 from typing import Dict, List, Optional
+
 from models.mix_preset import MixPreset
 
 
@@ -13,15 +14,15 @@ class PresetService:
     def __init__(
         self,
         filepath: str = "config/presets.json",
-        logger: Optional[logging.Logger] = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         self._filepath = Path(filepath)
         self._logger = logger or logging.getLogger(__name__)
-        self._presets: Dict[str, MixPreset] = {}
+        self._presets: dict[str, MixPreset] = {}
 
         self.load()
 
-    def _get_default_presets(self) -> List[MixPreset]:
+    def _get_default_presets(self) -> list[MixPreset]:
         return [
             MixPreset(name="Daily Mix", mix_type="Recent", limit=25, favorite_priority="Medium"),
             MixPreset(name="Favorites Mix", mix_type="Popular", limit=30, favorite_priority="High"),
@@ -58,10 +59,10 @@ class PresetService:
         except Exception as e:
             self._logger.error(f"Failed to save presets: {e}")
 
-    def get_all(self) -> List[MixPreset]:
+    def get_all(self) -> list[MixPreset]:
         return list(self._presets.values())
 
-    def get(self, name: str) -> Optional[MixPreset]:
+    def get(self, name: str) -> MixPreset | None:
         return self._presets.get(name)
 
     def save_preset(self, preset: MixPreset) -> None:

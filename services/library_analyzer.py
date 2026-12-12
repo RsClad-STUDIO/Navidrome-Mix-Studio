@@ -1,9 +1,10 @@
 """全ライブラリを多角的に解析し、LibraryProfile を作成・キャッシュするサービス。"""
 
-from collections import Counter
 import hashlib
 import logging
+from collections import Counter
 from typing import List, Optional
+
 from cache.cache_manager import CacheManager
 from models.library_profile import LibraryProfile
 from models.song import Song
@@ -17,8 +18,8 @@ class LibraryAnalyzer:
 
     def __init__(
         self,
-        cache_manager: Optional[CacheManager] = None,
-        logger: Optional[logging.Logger] = None,
+        cache_manager: CacheManager | None = None,
+        logger: logging.Logger | None = None,
         cache_namespace: str = "default",
     ) -> None:
         self._cache_manager = cache_manager
@@ -26,7 +27,7 @@ class LibraryAnalyzer:
         namespace_hash = hashlib.sha256(cache_namespace.encode("utf-8")).hexdigest()[:16]
         self._cache_key = f"{self.CACHE_KEY}_{namespace_hash}"
 
-    def analyze_library(self, songs: List[Song], force_refresh: bool = False) -> LibraryProfile:
+    def analyze_library(self, songs: list[Song], force_refresh: bool = False) -> LibraryProfile:
         """ライブラリ全体を解析し、キャッシュがあれば再利用してプロファイルを生成します。"""
         signature_source = "\n".join(
             "\0".join(

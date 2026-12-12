@@ -1,8 +1,11 @@
 import json
 import logging
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
+
 from PySide6.QtCore import QObject, Signal
+
 from utils.path_utils import get_resource_path
+
 
 class TranslationManager(QObject):
     """
@@ -30,8 +33,8 @@ class TranslationManager(QObject):
         self._base_path = get_resource_path("resources/translations")
         
         self._current_lang = ""
-        self._translations: Dict[str, str] = {}
-        self._fallback_translations: Dict[str, str] = {}
+        self._translations: dict[str, str] = {}
+        self._fallback_translations: dict[str, str] = {}
 
         # 1. 常に英語(en.json)をフォールバック用としてバックグラウンドで保持
         self._load_fallback()
@@ -48,7 +51,7 @@ class TranslationManager(QObject):
             except Exception as e:
                 self._logger.error(f"Failed to load fallback (en.json): {e}")
 
-    def available_languages(self) -> Dict[str, str]:
+    def available_languages(self) -> dict[str, str]:
         """
         translations フォルダ内の JSON をスキャンして利用可能な言語リストを生成。
         JSON内の __meta__.name を表示名として使用。

@@ -1,6 +1,8 @@
-from .translation_manager import TranslationManager
-from .keys import TKey
 from typing import Any, Union
+
+from .keys import TKey
+from .translation_manager import TranslationManager
+
 
 def tr(key: TKey | str, **kwargs: Any) -> str:
     """

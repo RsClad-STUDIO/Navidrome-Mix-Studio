@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Optional
 
 from PySide6.QtCore import QThread, Signal
+
 from services.mix_service import MixService
 
 
@@ -25,7 +26,7 @@ class SchedulerWorker(QThread):
         default_count: int = 50,
         auto_overwrite: bool = True,
         run_on_startup: bool = True,
-        logger: Optional[logging.Logger] = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         super().__init__()
         self._mix_service = mix_service
@@ -38,7 +39,7 @@ class SchedulerWorker(QThread):
         self._run_on_startup = bool(run_on_startup)
         self._logger = logger or logging.getLogger(__name__)
         self._stop_event = threading.Event()
-        self._last_executed_day: Optional[str] = None
+        self._last_executed_day: str | None = None
 
     def stop(self) -> None:
         """待機中のスレッドを速やかに停止します。"""
@@ -140,11 +141,11 @@ class SchedulerService:
     }
 
     def __init__(
-        self, mix_service: MixService, logger: Optional[logging.Logger] = None
+        self, mix_service: MixService, logger: logging.Logger | None = None
     ) -> None:
         self._mix_service = mix_service
         self._logger = logger or logging.getLogger(__name__)
-        self._worker: Optional[SchedulerWorker] = None
+        self._worker: SchedulerWorker | None = None
 
     def start(
         self,

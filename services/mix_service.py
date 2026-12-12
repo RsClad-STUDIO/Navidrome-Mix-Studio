@@ -1,9 +1,11 @@
 """Mix生成サービスのエントリポイント。"""
 
-from typing import List, Optional, Any  # Any を追加
-from models.statistics_data import StatisticsData
+from typing import Any, List, Optional  # Any 繧定ｿｽ蜉
+
 from models.library_profile import LibraryProfile
 from models.song import Song
+from models.statistics_data import StatisticsData
+
 
 class MixService:
     def __init__(self, generator, playlist_service, library_analyzer=None, preset_service=None, logger=None) -> None:
@@ -16,7 +18,7 @@ class MixService:
         self._preset_service = preset_service
         self._logger = logger
 
-    def generate_by_preset(self, preset_name: str, limit: int = 25, adaptive: bool = True, **kwargs) -> List[Song]:
+    def generate_by_preset(self, preset_name: str, limit: int = 25, adaptive: bool = True, **kwargs) -> list[Song]:
         """プリセットに基づき戦略的なMixを生成します。"""
         return self._generator.generate_mix(
             preset_name=preset_name,
@@ -25,7 +27,7 @@ class MixService:
             **kwargs
         )
 
-    def analyze_library(self, songs: List[Song], force_refresh: bool = False) -> LibraryProfile:
+    def analyze_library(self, songs: list[Song], force_refresh: bool = False) -> LibraryProfile:
         """
         統計ページから呼ばれるメソッド。
         実際の計算は LibraryAnalyzer に委譲します。
@@ -35,11 +37,11 @@ class MixService:
         
         return LibraryProfile()
 
-    def get_last_stats(self) -> Optional[StatisticsData]:
+    def get_last_stats(self) -> StatisticsData | None:
         """直近の生成結果（StatisticsData）を返します。"""
         return getattr(self._generator, "_last_stats", None)
 
-    def get_last_scored_list(self) -> List[Any]:
+    def get_last_scored_list(self) -> list[Any]:
         """直近の生成で使用された全楽曲のスコア詳細（MusicScoreのリスト）を返します。"""
         return getattr(self._generator, "_last_scored_list", [])
 
@@ -51,7 +53,7 @@ class MixService:
     def save_to_navidrome(
         self,
         mix_name: str,
-        songs: List[Song],
+        songs: list[Song],
         auto_overwrite: bool = True,
     ):
         """生成されたMixをNavidromeのプレイリストとして保存します。"""

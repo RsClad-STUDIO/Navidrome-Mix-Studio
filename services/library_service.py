@@ -13,7 +13,7 @@ class LibraryService:
     """楽曲ライブラリ情報を統括するサービス。"""
 
     def __init__(
-        self, client: NavidromeClient, logger: Optional[logging.Logger] = None
+        self, client: NavidromeClient, logger: logging.Logger | None = None
     ) -> None:
         """LibraryServiceを初期化します。
 
@@ -24,7 +24,7 @@ class LibraryService:
         self._client = client
         self._logger = logger or logging.getLogger(__name__)
 
-    def fetch_artists(self) -> List[Artist]:
+    def fetch_artists(self) -> list[Artist]:
         """全アーティスト一覧を取得し、モデルのリストとして返します。
 
         Returns:
@@ -37,7 +37,7 @@ class LibraryService:
             self._logger.error(f"Failed to fetch artists: {e}")
             return []
 
-    def fetch_albums(self, size: int = 500) -> List[Album]:
+    def fetch_albums(self, size: int = 500) -> list[Album]:
         """アルバム一覧を取得し、モデルのリストとして返します。
 
         Args:
@@ -54,8 +54,8 @@ class LibraryService:
             return []
 
     def fetch_songs(
-        self, query: str = "", size: Optional[int] = None
-    ) -> List[Song]:
+        self, query: str = "", size: int | None = None
+    ) -> list[Song]:
         """楽曲一覧を取得する。size未指定時はページングして全曲を取得する。"""
         try:
             raw_songs = self._client.get_songs(query=query, size=size)
