@@ -7,8 +7,6 @@ from pathlib import Path
 from typing import Any
 
 
-
-
 class CacheManager:
     """JSONファイルベースのキャッシュ管理クラス。"""
 
