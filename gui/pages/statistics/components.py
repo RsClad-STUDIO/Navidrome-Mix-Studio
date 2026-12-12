@@ -1,12 +1,10 @@
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-
     QGroupBox,
     QHeaderView,
     QLabel,
     QTableWidget,
     QVBoxLayout,
-
 )
 
 from services.translation import TKey, tr
