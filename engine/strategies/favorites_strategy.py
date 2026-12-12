@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any
 
 from engine.non_favorite_recommender import NonFavoriteRecommender
 from models.music_score import MusicScore

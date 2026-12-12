@@ -1,7 +1,7 @@
 """プレイリストの一覧表示・詳細確認・管理を行う画面。"""
 
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, Optional
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (

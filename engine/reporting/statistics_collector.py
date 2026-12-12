@@ -1,6 +1,6 @@
 import math
 from collections import Counter
-from typing import Any, Dict, List
+from typing import Any
 
 from engine.pipeline.rotation_calculator import RotationCalculator
 from models.music_score import MusicScore
