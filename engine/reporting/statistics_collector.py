@@ -1,7 +1,6 @@
 import math
 from collections import Counter
 
-
 from engine.pipeline.rotation_calculator import RotationCalculator
 from models.music_score import MusicScore
 from models.song import Song
