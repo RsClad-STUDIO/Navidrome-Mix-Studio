@@ -4,7 +4,6 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-
     QDialog,
     QDialogButtonBox,
     QGridLayout,
@@ -12,7 +11,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QVBoxLayout,
-
 )
 
 from core.app_info import AppInfo
