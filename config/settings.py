@@ -8,7 +8,7 @@ from typing import Any, Dict
 class Settings:
     """JSON形式の設定ファイルを管理するクラス。"""
 
-    DEFAULT_SETTINGS: Dict[str, Any] = {
+    DEFAULT_SETTINGS: dict[str, Any] = {
         "language": "ja",
 
 
@@ -46,7 +46,7 @@ class Settings:
             filepath (str): 設定ファイルの保存パス
         """
         self._filepath = Path(filepath)
-        self._data: Dict[str, Any] = {}
+        self._data: dict[str, Any] = {}
         self.load()
 
     def load(self) -> None:
@@ -92,7 +92,7 @@ class Settings:
             val = val[k]
         val[keys[-1]] = value
 
-    def _merge_dict(self, base: Dict[str, Any], override: Dict[str, Any]) -> None:
+    def _merge_dict(self, base: dict[str, Any], override: dict[str, Any]) -> None:
         """再帰的に辞書をマージします。"""
         for k, v in override.items():
             if k in base and isinstance(base[k], dict) and isinstance(v, dict):
@@ -100,6 +100,6 @@ class Settings:
             else:
                 base[k] = v
 
-    def _deep_copy(self, d: Dict[str, Any]) -> Dict[str, Any]:
+    def _deep_copy(self, d: dict[str, Any]) -> dict[str, Any]:
         """辞書のディープコピーを作成します。"""
         return json.loads(json.dumps(d))

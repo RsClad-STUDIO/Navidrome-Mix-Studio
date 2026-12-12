@@ -15,9 +15,9 @@ class CandidateGenerator:
 
     def __init__(
         self,
-        favorites_service: Optional[FavoritesService] = None,
-        blacklist_service: Optional[BlacklistService] = None,
-        logger: Optional[logging.Logger] = None,
+        favorites_service: FavoritesService | None = None,
+        blacklist_service: BlacklistService | None = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         self._favorites_service = favorites_service
         self._blacklist_service = blacklist_service
@@ -25,7 +25,7 @@ class CandidateGenerator:
 
     def generate_candidates(
         self,
-        all_songs: List[Song],
+        all_songs: list[Song],
         target_limit: int = 25,
         multiplier: int = 8,
         suppress_instrumental: bool = True,
@@ -33,7 +33,7 @@ class CandidateGenerator:
         suppress_remix: bool = False,
         suppress_demo: bool = False,
         suppress_acoustic: bool = False,
-    ) -> List[Song]:
+    ) -> list[Song]:
         """重複・禁止曲・指定バージョンを除外し、お気に入りを優先して候補を返す。"""
         desired_candidate_count = max(0, target_limit * multiplier)
         if desired_candidate_count == 0:
@@ -47,9 +47,9 @@ class CandidateGenerator:
             suppress_acoustic=suppress_acoustic,
         )
 
-        favorites: List[Song] = []
-        non_favorites: List[Song] = []
-        seen_ids: Set[str] = set()
+        favorites: list[Song] = []
+        non_favorites: list[Song] = []
+        seen_ids: set[str] = set()
 
         for song in all_songs:
             if not song.id or song.id in seen_ids:

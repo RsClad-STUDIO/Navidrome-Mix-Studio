@@ -1,7 +1,8 @@
 from engine.strategies.daily_strategy import DailyStrategy
-from engine.strategies.favorites_strategy import FavoritesStrategy
 from engine.strategies.discovery_strategy import DiscoveryStrategy
+from engine.strategies.favorites_strategy import FavoritesStrategy
 from engine.strategies.forgotten_strategy import ForgottenStrategy
+
 
 class StrategyFactory:
     """プリセット名に応じた戦略クラスを生成するファクトリ。"""

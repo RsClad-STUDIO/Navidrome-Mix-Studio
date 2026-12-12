@@ -2,6 +2,7 @@
 
 import math
 from typing import Dict, List, Tuple
+
 from models.library_profile import LibraryProfile
 from models.song import Song
 
@@ -12,13 +13,13 @@ class AdaptiveEngine:
     def __init__(self, profile: LibraryProfile) -> None:
         self._profile = profile
 
-    def calculate_expected_counts(self, target_limit: int) -> Tuple[Dict[str, float], Dict[str, float]]:
+    def calculate_expected_counts(self, target_limit: int) -> tuple[dict[str, float], dict[str, float]]:
         """目標曲数におけるアーティスト／アルバムごとの期待採用数を計算します。"""
-        expected_artist: Dict[str, float] = {}
+        expected_artist: dict[str, float] = {}
         for artist, ratio in self._profile.artist_distribution.items():
             expected_artist[artist] = max(1.0, (ratio / 100.0) * target_limit)
 
-        expected_album: Dict[str, float] = {}
+        expected_album: dict[str, float] = {}
         for album, ratio in self._profile.album_distribution.items():
             expected_album[album] = max(1.0, (ratio / 100.0) * target_limit)
 
@@ -37,11 +38,11 @@ class AdaptiveEngine:
         return min(100.0, penalty_factor * 100.0)
 
     def filter_by_year_adaptive(
-        self, candidates: List[Song], target_year: int, target_limit: int
-    ) -> List[Song]:
+        self, candidates: list[Song], target_year: int, target_limit: int
+    ) -> list[Song]:
         """年代フィルター有効時、指定年代曲を優先し不足分を Unknown Year から動的補填します。"""
-        matched: List[Song] = []
-        unknown_year: List[Song] = []
+        matched: list[Song] = []
+        unknown_year: list[Song] = []
 
         for song in candidates:
             if song.year == target_year:

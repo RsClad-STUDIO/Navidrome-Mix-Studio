@@ -1,7 +1,9 @@
 """アプリケーションのメタデータを管理するモジュール。"""
 
 import sys
+
 import PySide6.QtCore
+
 
 class AppInfo:
     APP_NAME = "Navidrome Mix Studio"

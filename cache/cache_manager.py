@@ -5,6 +5,7 @@ import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
+
 from core.exceptions import CacheError
 
 
@@ -15,7 +16,7 @@ class CacheManager:
         self,
         cache_dir: str = "cache",
         expire_hours: int = 24,
-        logger: Optional[logging.Logger] = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         """
         Args:
@@ -28,7 +29,7 @@ class CacheManager:
         self._logger = logger or logging.getLogger(__name__)
         self._cache_dir.mkdir(parents=True, exist_ok=True)
 
-    def get(self, key: str) -> Optional[Any]:
+    def get(self, key: str) -> Any | None:
         """指定されたキーのデータ（有効期限内）を取得します。破損時は自動削除します。"""
         file_path = self._cache_dir / f"{key}.json"
         if not file_path.exists():
