@@ -3,7 +3,7 @@
 import logging
 import time
 import requests
-from typing import Any, Dict, List, Optional
+from typing import Any
 from models.server_profile import ConnectionResult
 
 
@@ -13,14 +13,14 @@ class NavidromeClient:
         server_url: str = "",
         username: str = "",
         password: str = "",
-        logger: Optional[logging.Logger] = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         self.server_url = server_url.rstrip("/") if server_url else ""
         self.username = username
         self.password = password
         self._logger = logger or logging.getLogger(__name__)
 
-    def _get_base_params(self) -> Dict[str, str]:
+    def _get_base_params(self) -> dict[str, str]:
         """共通パラメータ。"""
         return {
             "u": self.username,
@@ -31,7 +31,7 @@ class NavidromeClient:
         }
 
     @staticmethod
-    def _as_list(value: Any) -> List[Dict[str, Any]]:
+    def _as_list(value: Any) -> list[dict[str, Any]]:
         """Subsonic JSONの単一オブジェクト／配列の揺れを正規化します。"""
         if value is None:
             return []
@@ -76,16 +76,16 @@ class NavidromeClient:
             return ConnectionResult(success=False, error_message="Timeout: Server did not respond")
         except requests.exceptions.ConnectionError:
             return ConnectionResult(success=False, error_message="Connection Failed: Host not found or refused")
-        except Exception as e:
-            return ConnectionResult(success=False, error_message=f"Error: {str(e)}")
+        except (requests.RequestException, ValueError, TypeError, AttributeError, KeyError) as e:
+            return ConnectionResult(success=False, error_message=f"Error: {e!s}")
 
     def _request(
         self,
         endpoint: str,
-        params: Optional[Dict[str, str]] = None,
+        params: dict[str, str] | None = None,
         *,
         raise_on_error: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """汎用リクエスト。通常は安全に空応答へ変換し、完全取得処理では例外を通知する。"""
         if not self.server_url:
             if raise_on_error:
@@ -119,7 +119,7 @@ class NavidromeClient:
                 raise RuntimeError(message)
             self._logger.error(message)
             return {}
-        except Exception as e:
+        except (requests.RequestException, ValueError, TypeError, AttributeError, RuntimeError) as e:
             if raise_on_error:
                 raise RuntimeError(
                     f"Failed HTTP request to {endpoint}: {e}"
@@ -127,7 +127,7 @@ class NavidromeClient:
             self._logger.warning("Failed HTTP request to %s: %s", endpoint, e)
             return {}
 
-    def get_starred(self) -> Dict[str, Any]:
+    def get_starred(self) -> dict[str, Any]:
         """お気に入り（スター付き）データ（曲、アルバム、アーティスト）を取得します。"""
         res = self._request("getStarred")
         starred = res.get("starred") or {}
@@ -136,18 +136,18 @@ class NavidromeClient:
             for key in ("song", "album", "artist")
         }
 
-    def get_starred_songs(self) -> List[Dict[str, Any]]:
+    def get_starred_songs(self) -> list[dict[str, Any]]:
         return self.get_starred().get("song", [])
 
-    def get_starred_albums(self) -> List[Dict[str, Any]]:
+    def get_starred_albums(self) -> list[dict[str, Any]]:
         return self.get_starred().get("album", [])
 
-    def get_starred_artists(self) -> List[Dict[str, Any]]:
+    def get_starred_artists(self) -> list[dict[str, Any]]:
         return self.get_starred().get("artist", [])
 
 
 
-    def get_artists(self) -> List[Dict[str, Any]]:
+    def get_artists(self) -> list[dict[str, Any]]:
         """getArtistsのインデックスを平坦化してアーティスト一覧を返す。"""
         response = self._request("getArtists")
         artists_data = response.get("artists") or {}
@@ -155,7 +155,7 @@ class NavidromeClient:
         if isinstance(indexes, dict):
             indexes = [indexes]
 
-        artists: List[Dict[str, Any]] = []
+        artists: list[dict[str, Any]] = []
         for index in indexes:
             entries = index.get("artist", [])
             if isinstance(entries, dict):
@@ -169,7 +169,7 @@ class NavidromeClient:
         artists.extend(direct_entries)
         return artists
 
-    def get_albums(self, size: int = 500) -> List[Dict[str, Any]]:
+    def get_albums(self, size: int = 500) -> list[dict[str, Any]]:
         """getAlbumList2から指定件数のアルバム一覧を取得する。"""
         if size <= 0:
             return []
@@ -188,9 +188,9 @@ class NavidromeClient:
     def search_songs(
         self,
         query: str = "",
-        count: Optional[int] = None,
-        size: Optional[int] = None,
-    ) -> List[Dict[str, Any]]:
+        count: int | None = None,
+        size: int | None = None,
+    ) -> list[dict[str, Any]]:
         """search3をオフセットページングし、指定がなければ全曲を取得する。
 
         count/sizeは後方互換用の総取得上限。APIへの1回の要求は最大500曲。
@@ -201,7 +201,7 @@ class NavidromeClient:
 
         page_size = 500
         offset = 0
-        songs: List[Dict[str, Any]] = []
+        songs: list[dict[str, Any]] = []
         seen_ids = set()
 
         while total_limit is None or len(songs) < total_limit:
@@ -254,16 +254,16 @@ class NavidromeClient:
     def get_songs(
         self,
         query: str = "",
-        size: Optional[int] = None,
-        count: Optional[int] = None,
-    ) -> List[Dict[str, Any]]:
+        size: int | None = None,
+        count: int | None = None,
+    ) -> list[dict[str, Any]]:
         """search_songs互換API。上限未指定時は全曲を取得する。"""
         total_limit = count if count is not None else size
         return self.search_songs(query=query, count=total_limit)
 
     def get_history(
-        self, count: int = 500, size: Optional[int] = None
-    ) -> List[Dict[str, Any]]:
+        self, count: int = 500, size: int | None = None
+    ) -> list[dict[str, Any]]:
         """履歴を取得。正常な空履歴とAPI取得失敗を区別するため、通信エラーを通知する。"""
         limit = size if size is not None else count
         attempts = (
@@ -295,7 +295,7 @@ class NavidromeClient:
             raise RuntimeError("No supported playback-history endpoint could be queried")
         return []
 
-    def create_playlist(self, name: str, song_ids: List[str]) -> Optional[Dict[str, Any]]:
+    def create_playlist(self, name: str, song_ids: list[str]) -> dict[str, Any] | None:
         """新しいプレイリストを作成します。"""
         url = f"{self.server_url}/rest/createPlaylist"
         params_list = [
@@ -317,11 +317,11 @@ class NavidromeClient:
                 self._logger.info(f"Playlist '{name}' created successfully.")
                 return sub.get("playlist", {})
             return None
-        except Exception as e:
+        except (requests.RequestException, ValueError, TypeError, AttributeError) as e:
             self._logger.error(f"Error creating playlist: {e}")
             return None
 
-    def update_playlist(self, playlist_id: str, name: str, song_ids: List[str]) -> Optional[Dict[str, Any]]:
+    def update_playlist(self, playlist_id: str, name: str, song_ids: list[str]) -> dict[str, Any] | None:
         """既存のプレイリストを更新（上書き）します。"""
         # Subsonic APIでは createPlaylist に playlistId を渡すと上書きになります
         url = f"{self.server_url}/rest/createPlaylist"
@@ -346,16 +346,16 @@ class NavidromeClient:
                 # 更新時は playlist オブジェクトが返らない場合があるため、statusを見て判定
                 return {"id": playlist_id, "name": name}
             return None
-        except Exception as e:
+        except (requests.RequestException, ValueError, TypeError, AttributeError) as e:
             self._logger.error(f"Error updating playlist: {e}")
             return None
 
-    def get_playlists(self) -> List[Dict[str, Any]]:
+    def get_playlists(self) -> list[dict[str, Any]]:
         """プレイリスト一覧を取得します。"""
         res = self._request("getPlaylists", raise_on_error=True)
         return self._as_list((res.get("playlists") or {}).get("playlist"))
 
-    def get_playlist(self, playlist_id: str) -> Dict[str, Any]:
+    def get_playlist(self, playlist_id: str) -> dict[str, Any]:
         """特定のプレイリストの詳細（曲リスト含む）を取得します。"""
         res = self._request("getPlaylist", {"id": playlist_id})
         return res.get("playlist", {})
