@@ -1,11 +1,12 @@
 import logging
-from typing import Dict, Any
+from typing import Any, Dict
+
 
 class ReportBuilder:
     """Phase 12.6: 統計の正確性と分析性を重視したレポートフォーマッタ"""
 
     @staticmethod
-    def build_report(stats: Dict[str, Any]) -> str:
+    def build_report(stats: dict[str, Any]) -> str:
         preset = stats.get("preset", "Unknown Mix")
         limit = stats.get("limit", 25)
         

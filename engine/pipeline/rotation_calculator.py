@@ -1,5 +1,5 @@
 import logging
-from typing import List, Dict, Any, Set
+from typing import Any, Dict, List, Set
 
 from models.music_score import MusicScore
 
@@ -32,13 +32,13 @@ class RotationCalculator:
 
     @staticmethod
     def apply_rotation_budget(
-        candidate_selected: List[Any],
-        prev_mix_ids: Set[str],
-        prev_mix_songs_map: Dict[str, Any],
-        score_details: Dict[str, Dict[str, Any]],
+        candidate_selected: list[Any],
+        prev_mix_ids: set[str],
+        prev_mix_songs_map: dict[str, Any],
+        score_details: dict[str, dict[str, Any]],
         limit: int,
         max_budget: int,
-    ) -> List[Any]:
+    ) -> list[Any]:
         """Replace repeated tracks with the highest-scoring fresh candidates."""
         selected = list(candidate_selected[:max(0, limit)])
         if not selected or max_budget <= 0:
@@ -71,9 +71,9 @@ class RotationCalculator:
 
     @staticmethod
     def apply_rotation(
-        scores: List[MusicScore],
-        history_counts: Dict[str, int],
-    ) -> List[MusicScore]:
+        scores: list[MusicScore],
+        history_counts: dict[str, int],
+    ) -> list[MusicScore]:
         """履歴回数に応じて減点。上位10曲のお気に入りは免除する。"""
         # 再実行されても二重減点にならないよう、前回補正を戻す。
         for score in scores:
@@ -101,9 +101,9 @@ class RotationCalculator:
 
     @staticmethod
     def get_stats(
-        scores: List[MusicScore],
-        history_counts: Dict[str, int],
-    ) -> Dict[str, Any]:
+        scores: list[MusicScore],
+        history_counts: dict[str, int],
+    ) -> dict[str, Any]:
         """実際に適用した補正量からローテーション統計を算出する。"""
         penalized = [score for score in scores if score.rotation_penalty > 0]
         percentages = [

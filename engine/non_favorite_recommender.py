@@ -1,9 +1,9 @@
 import logging
-from typing import Dict, List, Tuple, Any
+from typing import Any, Dict, List, Tuple
 
-from models.song import Song
 from engine.filters.diversity_engine import DiversityEngine
 from engine.scoring.recommendation_scorer import RecommendationScorer
+from models.song import Song
 
 logger = logging.getLogger("NonFavoriteRecommender")
 
@@ -13,11 +13,11 @@ class NonFavoriteRecommender:
 
     @staticmethod
     def get_recommendations(
-        all_candidates: List[Song],
-        selected_favorites: List[Song],
+        all_candidates: list[Song],
+        selected_favorites: list[Song],
         limit: int,
-        context: Dict,
-    ) -> Tuple[List[Song], Dict[str, Any]]:
+        context: dict,
+    ) -> tuple[list[Song], dict[str, Any]]:
         is_discovery_mode = context.get("discovery_mode", False)
 
         diversity_engine = DiversityEngine(

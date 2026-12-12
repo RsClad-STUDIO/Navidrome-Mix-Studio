@@ -1,5 +1,7 @@
-from typing import List, Dict, Set
+from typing import Dict, List, Set
+
 from models.song import Song
+
 from .album_filter import AlbumFilter
 from .artist_filter import ArtistFilter
 from .version_filter import VersionFilter
@@ -24,13 +26,13 @@ class DiversityEngine:
             target_size=target_size,
             available_artist_count=available_artist_count,
         )
-        self._removed_ids: Dict[str, Set[str]] = {
+        self._removed_ids: dict[str, set[str]] = {
             "version": set(),
             "album": set(),
             "artist": set(),
         }
 
-    def apply(self, songs: List[Song]) -> List[Song]:
+    def apply(self, songs: list[Song]) -> list[Song]:
         """設定に従ってバージョン・アルバム・アーティストの各フィルターを適用。"""
         step1 = []
         for song in songs:

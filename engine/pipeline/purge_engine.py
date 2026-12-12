@@ -1,6 +1,6 @@
+from engine.strategies.strategy_config import GlobalConfig
 from models.song import Song
 from utils.title_normalizer import TitleNormalizer
-from engine.strategies.strategy_config import GlobalConfig
 
 
 class PurgeEngine:

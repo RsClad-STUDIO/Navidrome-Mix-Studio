@@ -1,5 +1,6 @@
 from collections import Counter
 from typing import List, Optional
+
 from models.song import Song
 from utils.title_normalizer import TitleNormalizer
 
@@ -12,7 +13,7 @@ class AlbumFilter:
         level: str = "Normal",
         filter_versions: bool = True,
         target_size: int = 25,
-        available_album_count: Optional[int] = None,
+        available_album_count: int | None = None,
     ) -> None:
         # Keep the established 25-track behavior, but scale the cap with the requested mix size.
         ratio = 0.32 if level == "Low" else (0.12 if level == "High" else 0.24)
@@ -21,7 +22,7 @@ class AlbumFilter:
         self.filter_versions = filter_versions
         self.available_album_count = available_album_count
 
-    def apply(self, songs: List[Song]) -> List[Song]:
+    def apply(self, songs: list[Song]) -> list[Song]:
         # Base the fallback on the complete available pool, not the current
         # trial list. Otherwise adding a second album could suddenly invalidate
         # already-selected tracks from the first album during refill.
