@@ -1,7 +1,7 @@
 """Mix生成パラメータのプリセットを管理するモデル。"""
 
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict
+from typing import Any
 
 
 @dataclass

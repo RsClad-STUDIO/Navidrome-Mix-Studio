@@ -1,7 +1,7 @@
 """アルバム情報を表現するモデルモジュール。"""
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 
 @dataclass

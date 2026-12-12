@@ -2,7 +2,7 @@
 
 import logging
 from collections import Counter
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from models.song import Song
 from utils.title_normalizer import TitleNormalizer

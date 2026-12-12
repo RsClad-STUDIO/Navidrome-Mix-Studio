@@ -1,6 +1,6 @@
 """Phase 13.4: SettingsPage - Final Polished version."""
 
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt, QTime
 from PySide6.QtWidgets import (

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timezone, UTC
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 
 @dataclass

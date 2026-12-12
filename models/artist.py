@@ -1,7 +1,7 @@
 """アーティスト情報を表すデータモデル。"""
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 
 @dataclass

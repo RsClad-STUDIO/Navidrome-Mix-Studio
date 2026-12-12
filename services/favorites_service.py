@@ -2,7 +2,7 @@
 
 import hashlib
 import logging
-from typing import Optional, Set
+from typing import Optional
 
 from api.navidrome_client import NavidromeClient
 from cache.cache_manager import CacheManager
