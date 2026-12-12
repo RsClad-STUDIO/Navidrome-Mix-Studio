@@ -2,7 +2,6 @@ import logging
 import os
 
 
-
 def setup_logger(name: str = "FeishinMixGenerator"):
     """
     ロガーをセットアップします。
