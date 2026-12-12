@@ -1,6 +1,6 @@
 """Mix生成サービスのエントリポイント。"""
 
-from typing import Any, Optional  # Any 繧定ｿｽ蜉
+from typing import Any  # Any 繧定ｿｽ蜉
 
 from models.library_profile import LibraryProfile
 from models.song import Song
