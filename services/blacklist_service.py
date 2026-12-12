@@ -89,10 +89,10 @@ class BlacklistService:
     def get_all(self) -> dict[str, list[str]]:
         """カテゴリーごとのリストを返します。"""
         return {
-            "songs": sorted(list(self._songs)),
-            "albums": sorted(list(self._albums)),
-            "artists": sorted(list(self._artists)),
-            "genres": sorted(list(self._genres)),
+            "songs": sorted(self._songs),
+            "albums": sorted(self._albums),
+            "artists": sorted(self._artists),
+            "genres": sorted(self._genres),
         }
 
     def is_blacklisted(self, song: Song) -> bool:
