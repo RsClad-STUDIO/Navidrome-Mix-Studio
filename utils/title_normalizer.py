@@ -1,6 +1,7 @@
 import re
 from typing import Dict
 
+
 class TitleNormalizer:
     # 判定ルール：前後がアルファベットでない独立した単語として判定
     RULES = {
@@ -16,7 +17,7 @@ class TitleNormalizer:
     }
 
     @staticmethod
-    def detect_versions(text: str) -> Dict[str, bool]:
+    def detect_versions(text: str) -> dict[str, bool]:
         if not text:
             return {k: False for k in TitleNormalizer.RULES.keys()}
 
