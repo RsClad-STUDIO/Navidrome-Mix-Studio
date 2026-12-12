@@ -3,7 +3,7 @@
 Phase 13.4: プレイリスト管理、Aboutダイアログ、および全言語切替の統合。
 """
 
-from pathlib import Path
+
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon

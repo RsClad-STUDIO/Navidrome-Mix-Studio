@@ -1,6 +1,6 @@
 """ライブラリや本体のライセンス本文を表示するダイアログ。"""
 
-from PySide6.QtCore import Qt
+
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QPlainTextEdit, QVBoxLayout
 
 from services.translation import TKey, tr

@@ -1,18 +1,18 @@
 """アプリケーション情報を表示する About ダイアログ。"""
 
-import webbrowser
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QDesktopServices, QFont
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
+
     QDialog,
     QDialogButtonBox,
-    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QVBoxLayout,
+
 )
 
 from core.app_info import AppInfo

@@ -1,4 +1,4 @@
-from typing import Any, Union
+from typing import Any
 
 from .keys import TKey
 from .translation_manager import TranslationManager

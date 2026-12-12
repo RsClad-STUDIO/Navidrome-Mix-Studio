@@ -1,6 +1,5 @@
 """アプリケーション全体のライフサイクルを管理するモジュール。 (Phase 13.1 対応)"""
 
-import logging
 import sys
 
 from PySide6.QtGui import QIcon

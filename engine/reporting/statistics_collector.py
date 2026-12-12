@@ -82,10 +82,10 @@ class StatisticsCollector:
         med_s = final_scores[len(final_scores)//2] if final_scores else 0
         std_s = math.sqrt(sum((x - avg_s)**2 for x in final_scores)/len(final_scores)) if final_scores else 0
         
-        lib_art = len(set(s.artist for s in all_songs)) or 1
-        lib_alb = len(set(s.album for s in all_songs)) or 1
-        mix_art = len(set(s.artist for s in final_songs))
-        mix_alb = len(set(s.album for s in final_songs))
+        lib_art = len({s.artist for s in all_songs}) or 1
+        lib_alb = len({s.album for s in all_songs}) or 1
+        mix_art = len({s.artist for s in final_songs})
+        mix_alb = len({s.album for s in final_songs})
         # Measure diversity against the maximum possible unique entities in this Mix,
         # not against the entire library (which unfairly penalizes large libraries).
         max_mix_artists = min(len(final_songs), lib_art)

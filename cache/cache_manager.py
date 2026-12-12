@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
-from core.exceptions import CacheError
+
 
 
 class CacheManager:
