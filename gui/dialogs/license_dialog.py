@@ -28,7 +28,7 @@ class LicenseDialog(QDialog):
                     self.text_edit.setPlainText(f.read())
             else:
                 self.text_edit.setPlainText(tr(TKey.ERROR_LICENSE_NOT_FOUND))
-        except Exception as e:
+        except (OSError, UnicodeError) as e:
             self.text_edit.setPlainText(tr(TKey.ERROR_LICENSE_LOAD, error=e))
 
         layout.addWidget(self.text_edit)

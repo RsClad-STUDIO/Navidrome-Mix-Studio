@@ -212,7 +212,7 @@ class MixPage(QWidget):
                     tr(TKey.DIALOG_SUCCESS_TITLE),
                     tr(TKey.MIX_HISTORY_DUPLICATE_NOTICE),
                 )
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             QMessageBox.critical(self, tr(TKey.DIALOG_ERROR_TITLE), tr(TKey.DIALOG_ERROR_GEN_FAILED, error=str(e)))
         finally:
             self.btn_generate.setEnabled(True)
@@ -281,7 +281,7 @@ class MixPage(QWidget):
                         error="The server did not confirm the save.",
                     ),
                 )
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self.btn_save.setEnabled(True)
             QMessageBox.critical(
                 self,

@@ -22,7 +22,7 @@ class PlaylistService:
         try:
             raw = self._client.get_playlists()
             return [Playlist.from_dict(p) for p in raw]
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self._logger.error(f"Failed to fetch playlists: {e}")
             return []
 
@@ -35,7 +35,7 @@ class PlaylistService:
             if raw_playlist:
                 return Playlist.from_dict(raw_playlist)
             return None
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self._logger.error(f"Failed to create playlist '{name}': {e}")
             return None
 
@@ -43,7 +43,7 @@ class PlaylistService:
         """プレイリストを削除します。"""
         try:
             return self._client.delete_playlist(playlist_id)
-        except Exception as e:
+        except RuntimeError as e:
             self._logger.error(f"Failed to delete playlist {playlist_id}: {e}")
             return False
 
@@ -56,7 +56,7 @@ class PlaylistService:
             if isinstance(entries, dict):
                 entries = [entries]
             return [Song.from_dict(s) for s in entries]
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self._logger.error(f"Failed to fetch songs for playlist {playlist_id}: {e}")
             return []
 

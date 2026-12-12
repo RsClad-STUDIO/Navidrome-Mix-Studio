@@ -81,7 +81,7 @@ class Application:
         if self._client.server_url:
             try:
                 self._favorites_service.sync_favorites()
-            except Exception as e:
+            except RuntimeError as e:
                 self._logger.warning(f"Initial favorites sync failed: {e}")
 
         # 5. エンジンとメインサービスの初期化

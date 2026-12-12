@@ -33,7 +33,7 @@ class LibraryService:
         try:
             raw_artists = self._client.get_artists()
             return [Artist.from_dict(a) for a in raw_artists]
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self._logger.error(f"Failed to fetch artists: {e}")
             return []
 
@@ -49,7 +49,7 @@ class LibraryService:
         try:
             raw_albums = self._client.get_albums(size=size)
             return [Album.from_dict(a) for a in raw_albums]
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self._logger.error(f"Failed to fetch albums: {e}")
             return []
 

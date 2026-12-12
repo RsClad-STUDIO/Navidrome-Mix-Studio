@@ -105,6 +105,6 @@ class LibraryTab(QWidget):
                 item = QTableWidgetItem(f"{ratio:.2f} %")
                 item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.table.setItem(i, 1, item)
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             QMessageBox.warning(self, tr(TKey.STATS_LIB_OVERVIEW_TITLE), str(e))
         finally: self.unsetCursor()

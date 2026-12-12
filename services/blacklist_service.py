@@ -41,7 +41,7 @@ class BlacklistService:
                 self._albums = set(data.get("albums", []))
                 self._artists = set(data.get("artists", []))
                 self._genres = set(data.get("genres", []))
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
             self._logger.error(f"Failed to load blacklist: {e}")
 
     def save(self) -> None:
@@ -57,7 +57,7 @@ class BlacklistService:
             with open(self._filepath, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             self._logger.info("Blacklist saved successfully.")
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             self._logger.error(f"Failed to save blacklist: {e}")
 
     def add_item(self, category: str, value: str) -> None:

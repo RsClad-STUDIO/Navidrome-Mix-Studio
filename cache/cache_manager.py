@@ -51,7 +51,7 @@ class CacheManager:
                 return None
 
             return data.get("payload")
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
             self._logger.warning(f"Failed to read cache '{key}', deleting: {e}")
             self.delete(key)
             return None
@@ -67,7 +67,7 @@ class CacheManager:
             with open(file_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
             return True
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             self._logger.error(f"Failed to write cache '{key}': {e}")
             return False
 
@@ -77,7 +77,7 @@ class CacheManager:
         if file_path.exists():
             try:
                 file_path.unlink()
-            except Exception as e:
+            except OSError as e:
                 self._logger.error(f"Failed to delete cache '{key}': {e}")
 
     def clear_all(self) -> None:
@@ -85,5 +85,5 @@ class CacheManager:
         for file in self._cache_dir.glob("*.json"):
             try:
                 file.unlink()
-            except Exception as e:
+            except OSError as e:
                 self._logger.error(f"Failed to delete {file}: {e}")

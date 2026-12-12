@@ -78,7 +78,7 @@ class NavidromeClient:
             return ConnectionResult(success=False, error_message="Timeout: Server did not respond")
         except requests.exceptions.ConnectionError:
             return ConnectionResult(success=False, error_message="Connection Failed: Host not found or refused")
-        except Exception as e:
+        except (requests.RequestException, ValueError, TypeError) as e:
             return ConnectionResult(success=False, error_message=f"Error: {e!s}")
 
     def _request(
@@ -319,7 +319,7 @@ class NavidromeClient:
                 self._logger.info(f"Playlist '{name}' created successfully.")
                 return sub.get("playlist", {})
             return None
-        except Exception as e:
+        except RuntimeError as e:
             self._logger.error(f"Error creating playlist: {e}")
             return None
 
@@ -348,7 +348,7 @@ class NavidromeClient:
                 # 更新時は playlist オブジェクトが返らない場合があるため、statusを見て判定
                 return {"id": playlist_id, "name": name}
             return None
-        except Exception as e:
+        except RuntimeError as e:
             self._logger.error(f"Error updating playlist: {e}")
             return None
 

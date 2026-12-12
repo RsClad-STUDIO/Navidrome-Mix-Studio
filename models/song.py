@@ -36,7 +36,7 @@ class Song:
                 if dt.tzinfo is not None:
                     dt = dt.astimezone().replace(tzinfo=None)
                 last_played = dt
-            except Exception:
+            except (ValueError, TypeError, OverflowError):
                 last_played = None
 
         return cls(

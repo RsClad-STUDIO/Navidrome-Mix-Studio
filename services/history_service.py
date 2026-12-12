@@ -20,7 +20,7 @@ class HistoryService:
             raw = self._client.get_history(size=size)
             self.last_fetch_succeeded = True
             return [HistoryEntry.from_dict(h) for h in raw]
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self.last_fetch_succeeded = False
             self._logger.error(f"Failed to fetch history: {e}")
             return []
@@ -39,7 +39,7 @@ class HistoryService:
                     diff = max(0, (now - dt).days)
                     if sid not in days_map or diff < days_map[sid]:
                         days_map[sid] = diff
-                except Exception: continue
+                except (ValueError, TypeError, OverflowError): continue
 
         # B: 楽曲メタデータからの再構築
         for s in all_songs:
@@ -50,7 +50,7 @@ class HistoryService:
                     diff = max(0, (now - dt).days)
                     if s.id not in days_map or diff < days_map[s.id]:
                         days_map[s.id] = diff
-                except Exception: continue
+                except (ValueError, TypeError, OverflowError): continue
 
         return days_map
 

@@ -45,7 +45,7 @@ class PresetService:
                 for item in data:
                     preset = MixPreset.from_dict(item)
                     self._presets[preset.name] = preset
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
             self._logger.error(f"Failed to load presets: {e}")
 
     def save(self) -> None:
@@ -56,7 +56,7 @@ class PresetService:
             with open(self._filepath, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             self._logger.info("Presets saved successfully.")
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             self._logger.error(f"Failed to save presets: {e}")
 
     def get_all(self) -> list[MixPreset]:

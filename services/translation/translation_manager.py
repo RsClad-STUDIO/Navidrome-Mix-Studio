@@ -48,7 +48,7 @@ class TranslationManager(QObject):
                     data = json.load(f)
                     data.pop("__meta__", None)  # 翻訳辞書を汚さない
                     self._fallback_translations = data
-            except Exception as e:
+            except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
                 self._logger.error(f"Failed to load fallback (en.json): {e}")
 
     def available_languages(self) -> dict[str, str]:
@@ -68,7 +68,7 @@ class TranslationManager(QObject):
                     meta = data.get("__meta__", {})
                     display_name = meta.get("name", lang_code.upper())
                     langs[lang_code] = display_name
-            except Exception as e:
+            except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
                 self._logger.warning(f"Scan error for {json_file.name}: {e}")
         
         return dict(sorted(langs.items()))
@@ -89,7 +89,7 @@ class TranslationManager(QObject):
                 self.language_changed.emit()  # UIへ再描画を通知
                 return True
             return False
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
             self._logger.error(f"Load error ({lang_code}): {e}")
             return False
 
@@ -110,7 +110,7 @@ class TranslationManager(QObject):
         if kwargs:
             try:
                 return text.format(**kwargs)
-            except Exception as e:
+            except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
                 # キーが見つからず、keyそのものが返っている場合の format 失敗を保護
                 self._logger.error(f"Format error for '{key}': {e}")
         

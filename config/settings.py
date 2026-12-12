@@ -58,7 +58,7 @@ class Settings:
                 with open(self._filepath, "r", encoding="utf-8") as f:
                     file_data = json.load(f)
                     self._merge_dict(self._data, file_data)
-            except Exception:
+            except (OSError, json.JSONDecodeError, TypeError, ValueError):
                 self.save()
         else:
             self.save()
@@ -68,7 +68,7 @@ class Settings:
         try:
             with open(self._filepath, "w", encoding="utf-8") as f:
                 json.dump(self._data, f, indent=2, ensure_ascii=False)
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             print(f"Failed to save settings: {e}")
 
     def get(self, key_path: str, default: Any = None) -> Any:

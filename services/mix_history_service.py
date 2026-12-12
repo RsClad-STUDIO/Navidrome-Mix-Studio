@@ -45,7 +45,7 @@ class MixHistoryService:
             return data["history"]
         except FileNotFoundError:
             return []
-        except Exception as exc:
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
             self._load_failed = True
             self._logger.error(
                 "Failed to load Mix history from %s: %s",
@@ -131,7 +131,7 @@ class MixHistoryService:
                 os.fsync(f.fileno())
             os.replace(temp_path, self._storage_path)
             return True
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             self._logger.error(f"Save failed: {e}")
             if temp_path and temp_path.exists():
                 try:
