@@ -2,7 +2,6 @@ import re
 from typing import ClassVar
 
 
-
 class TitleNormalizer:
     # 判定ルール：前後がアルファベットでない独立した単語として判定
     RULES: ClassVar[dict[str, list[str]]] = {
