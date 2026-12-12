@@ -3,7 +3,7 @@
 import logging
 import threading
 from datetime import datetime
-from typing import ClassVar, Optional
+from typing import ClassVar
 
 from PySide6.QtCore import QThread, Signal
 
