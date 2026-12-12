@@ -12,15 +12,15 @@ class Song:
     id: str
     title: str
     artist: str
-    album: Optional[str] = None
-    year: Optional[int] = None
+    album: str | None = None
+    year: int | None = None
     play_count: int = 0
     starred: bool = False
     duration: int = 0
-    last_played: Optional[datetime] = None
+    last_played: datetime | None = None
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Song":
+    def from_dict(cls, data: dict[str, Any]) -> "Song":
         """APIレスポンスの辞書データからSongインスタンスを生成します。"""
         starred_raw = data.get("starred") or data.get("isStarred")
         starred = bool(starred_raw)

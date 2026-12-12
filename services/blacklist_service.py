@@ -6,6 +6,7 @@ import json
 import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Set
+
 from models.song import Song
 
 
@@ -15,15 +16,15 @@ class BlacklistService:
     def __init__(
         self,
         filepath: str = "config/blacklist.json",
-        logger: Optional[logging.Logger] = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         self._filepath = Path(filepath)
         self._logger = logger or logging.getLogger(__name__)
 
-        self._songs: Set[str] = set()
-        self._albums: Set[str] = set()
-        self._artists: Set[str] = set()
-        self._genres: Set[str] = set()
+        self._songs: set[str] = set()
+        self._albums: set[str] = set()
+        self._artists: set[str] = set()
+        self._genres: set[str] = set()
 
         self.load()
 
@@ -86,7 +87,7 @@ class BlacklistService:
             self._genres.discard(value)
         self.save()
 
-    def get_all(self) -> Dict[str, List[str]]:
+    def get_all(self) -> dict[str, list[str]]:
         """カテゴリーごとのリストを返します。"""
         return {
             "songs": sorted(list(self._songs)),

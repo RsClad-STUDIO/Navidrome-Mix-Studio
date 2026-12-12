@@ -15,9 +15,9 @@ class MusicScore:
     title: str
     artist: str
     song: Song
-    album: Optional[str] = None
+    album: str | None = None
     play_count: int = 0
-    last_played: Optional[datetime] = None
+    last_played: datetime | None = None
 
     # ScoringCalculator が設定する未補正の評価成分。
     # recency / popularity / favorite は0～100、randomは0～10。

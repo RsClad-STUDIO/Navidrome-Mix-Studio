@@ -19,14 +19,14 @@ class MixPreset:
     suppress_remix: bool = False
     suppress_demo: bool = False
     suppress_acoustic: bool = False
-    extra_params: Dict[str, Any] = field(default_factory=dict)
+    extra_params: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """辞書型データに変換します。"""
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "MixPreset":
+    def from_dict(cls, data: dict[str, Any]) -> "MixPreset":
         """辞書データからMixPresetインスタンスを復元します。"""
         return cls(
             name=data.get("name", "Untitled Preset"),

@@ -15,11 +15,11 @@ class Playlist:
     song_count: int = 0
     duration: int = 0
     public: bool = False
-    owner: Optional[str] = None
-    songs: List[Song] = field(default_factory=list)
+    owner: str | None = None
+    songs: list[Song] = field(default_factory=list)
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Playlist":
+    def from_dict(cls, data: dict[str, Any]) -> "Playlist":
         """APIレスポンスの辞書データからPlaylistインスタンスを生成します。
 
         Args:

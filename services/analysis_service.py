@@ -1,8 +1,9 @@
 """ライブラリおよび再生傾向の統計・分析を行うサービス。"""
 
-from collections import Counter
 import logging
+from collections import Counter
 from typing import Any, Dict, List, Optional
+
 from models.song import Song
 from utils.title_normalizer import TitleNormalizer
 
@@ -10,10 +11,10 @@ from utils.title_normalizer import TitleNormalizer
 class AnalysisService:
     """楽曲ライブラリの多様性や傾向分析を担当するクラス。"""
 
-    def __init__(self, logger: Optional[logging.Logger] = None) -> None:
+    def __init__(self, logger: logging.Logger | None = None) -> None:
         self._logger = logger or logging.getLogger(__name__)
 
-    def analyze_album_song_counts(self, songs: List[Song]) -> Dict[str, int]:
+    def analyze_album_song_counts(self, songs: list[Song]) -> dict[str, int]:
         """アルバムごとの収録楽曲数を集計します。"""
         counts: Counter[str] = Counter()
         for song in songs:
@@ -21,7 +22,7 @@ class AnalysisService:
             counts[album_key] += 1
         return dict(counts)
 
-    def analyze_recommendation_metrics(self, songs: List[Song]) -> Dict[str, Any]:
+    def analyze_recommendation_metrics(self, songs: list[Song]) -> dict[str, Any]:
         """Mixリストに対する多角的指標（Favorite率、Discovery率、年代割合等）を計算します。"""
         if not songs:
             return {}

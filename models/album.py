@@ -10,12 +10,12 @@ class Album:
 
     id: str
     name: str
-    artist: Optional[str] = None
+    artist: str | None = None
     song_count: int = 0
-    year: Optional[int] = None
+    year: int | None = None
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Album":
+    def from_dict(cls, data: dict[str, Any]) -> "Album":
         """APIレスポンスの辞書データからAlbumインスタンスを生成します。"""
         return cls(
             id=data.get("id", ""),

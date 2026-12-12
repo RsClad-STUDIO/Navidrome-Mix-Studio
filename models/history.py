@@ -1,7 +1,7 @@
 """再生履歴情報を表すデータモデル。"""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from typing import Any, Dict, Optional
 
 
@@ -12,12 +12,12 @@ class HistoryEntry:
     song_id: str
     title: str
     artist: str
-    album: Optional[str] = None
-    played_at: Optional[datetime] = None
+    album: str | None = None
+    played_at: datetime | None = None
     play_count: int = 1
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "HistoryEntry":
+    def from_dict(cls, data: dict[str, Any]) -> "HistoryEntry":
         """APIレスポンスの辞書データからHistoryEntryインスタンスを生成します。
 
         Args:
@@ -26,7 +26,7 @@ class HistoryEntry:
         Returns:
             HistoryEntry: 生成されたHistoryEntryインスタンス。
         """
-        played_at_val: Optional[datetime] = None
+        played_at_val: datetime | None = None
         # getRecentPlayed uses "played"; getHistory commonly uses "time".
         time_val = data.get("played")
         if time_val is None:
@@ -36,16 +36,16 @@ class HistoryEntry:
                 if isinstance(time_val, (int, float)):
                     # Subsonic timestamps are Unix milliseconds.
                     played_at_val = datetime.fromtimestamp(
-                        time_val / 1000.0, tz=timezone.utc
+                        time_val / 1000.0, tz=UTC
                     )
                 elif isinstance(time_val, str):
                     parsed = datetime.fromisoformat(
                         time_val.replace("Z", "+00:00")
                     )
                     played_at_val = (
-                        parsed.replace(tzinfo=timezone.utc)
+                        parsed.replace(tzinfo=UTC)
                         if parsed.tzinfo is None
-                        else parsed.astimezone(timezone.utc)
+                        else parsed.astimezone(UTC)
                     )
             except (TypeError, ValueError, OverflowError):
                 played_at_val = None

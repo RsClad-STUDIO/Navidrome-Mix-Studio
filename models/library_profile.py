@@ -1,8 +1,8 @@
 """ライブラリ全体の構成比率や特徴プロファイルを保持するモデル。"""
 
-from dataclasses import asdict, dataclass, field
 import time
-from typing import Any, Dict, List
+from dataclasses import asdict, dataclass, field
+from typing import Any, Dict
 
 
 @dataclass
@@ -14,10 +14,10 @@ class LibraryProfile:
     total_artists: int = 0
     favorite_count: int = 0
     favorite_ratio: float = 0.0  # 0.0 - 100.0 (%)
-    artist_distribution: Dict[str, float] = field(default_factory=dict)  # Artist -> Ratio (%)
-    album_distribution: Dict[str, float] = field(default_factory=dict)   # Album -> Ratio (%)
-    artist_song_counts: Dict[str, int] = field(default_factory=dict)
-    album_song_counts: Dict[str, int] = field(default_factory=dict)
+    artist_distribution: dict[str, float] = field(default_factory=dict)  # Artist -> Ratio (%)
+    album_distribution: dict[str, float] = field(default_factory=dict)   # Album -> Ratio (%)
+    artist_song_counts: dict[str, int] = field(default_factory=dict)
+    album_song_counts: dict[str, int] = field(default_factory=dict)
     year_known_count: int = 0
     year_unknown_count: int = 0
     year_known_ratio: float = 0.0
@@ -29,9 +29,9 @@ class LibraryProfile:
     live_count: int = 0
     analysis_time: float = field(default_factory=time.time)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "LibraryProfile":
+    def from_dict(cls, data: dict[str, Any]) -> "LibraryProfile":
         return cls(**data)
