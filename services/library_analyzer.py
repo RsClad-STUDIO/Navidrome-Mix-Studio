@@ -3,7 +3,7 @@
 import hashlib
 import logging
 from collections import Counter
-from typing import List, Optional
+from typing import Optional
 
 from cache.cache_manager import CacheManager
 from models.library_profile import LibraryProfile

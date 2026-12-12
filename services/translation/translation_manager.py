@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 from PySide6.QtCore import QObject, Signal
 
