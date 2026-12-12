@@ -2,7 +2,6 @@
 
 import logging
 import random
-from typing import Optional
 
 from engine.filters.diversity_engine import DiversityEngine
 from models.song import Song
