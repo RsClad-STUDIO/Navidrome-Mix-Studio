@@ -8,6 +8,9 @@ from models.song import Song
 from services.translation import TKey, TranslationManager, tr
 
 
+_INVALID_MODEL_INDEX = QModelIndex()
+
+
 class MixTableModel(QAbstractTableModel):
     REASON_MAP: ClassVar[dict[str, TKey]] = {
         "favorite": TKey.STRAT_METHOD_FAVORITE, "star": TKey.STRAT_METHOD_FAVORITE,
@@ -41,7 +44,7 @@ class MixTableModel(QAbstractTableModel):
     def rowCount(self, parent: QModelIndex = _INVALID_MODEL_INDEX) -> int:
         return len(self._songs) if not parent.isValid() else 0
 
-    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
+    def columnCount(self, parent: QModelIndex = _INVALID_MODEL_INDEX) -> int:
         return 7 if self._debug_mode else 6
 
     def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:

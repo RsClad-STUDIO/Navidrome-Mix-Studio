@@ -1,5 +1,5 @@
-from typing import ClassVar
 import re
+from typing import ClassVar
 
 
 

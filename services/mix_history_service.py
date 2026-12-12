@@ -41,7 +41,7 @@ class MixHistoryService:
             with open(self._storage_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             if not isinstance(data, dict) or not isinstance(data.get("history"), list):
-                raise ValueError("Mix history file has an invalid structure")
+                raise TypeError("Mix history file has an invalid structure")
             return data["history"]
         except FileNotFoundError:
             return []
