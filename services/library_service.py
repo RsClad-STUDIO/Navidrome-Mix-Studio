@@ -1,7 +1,6 @@
 """ライブラリ（楽曲、アーティスト、アルバム）の取得・キャッシュ管理サービス。"""
 
 import logging
-from typing import Optional
 
 from api.navidrome_client import NavidromeClient
 from models.album import Album
