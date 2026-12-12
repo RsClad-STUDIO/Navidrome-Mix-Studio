@@ -1,7 +1,7 @@
 """Mix生成における選曲ルール（フィルタリング・スコアリング）を定義するモジュール。"""
 
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 
 from engine.filters.diversity_engine import DiversityEngine
 from models.song import Song
