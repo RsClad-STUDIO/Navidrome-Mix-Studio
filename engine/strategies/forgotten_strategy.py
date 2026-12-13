@@ -4,31 +4,26 @@ from models.music_score import MusicScore
 from models.song import Song
 
 from .base_strategy import BaseStrategy
-from .strategy_config import ForgottenMixConfig
 
 
 class ForgottenStrategy(BaseStrategy):
-    """Select previously played tracks whose last-played age is known."""
+    """Select tracks in order of time since their last known playback."""
 
     @staticmethod
-    def is_eligible(score: MusicScore, days_map: dict[str, int]) -> bool:
-        """Return whether a track meets the Forgotten Favorites age/play rules.
-
-        A missing last-played age is unknown, not evidence that the track is old.
-        For favorites, a known last-played entry itself proves prior playback.
-        Non-favorites must additionally meet the configured play-count minimum.
-        """
+    def sort_key(score: MusicScore, days_map: dict[str, int]) -> tuple:
+        """Rank known dates first, then progressively less certain metadata."""
         days_since = days_map.get(score.song_id)
-        if days_since is None:
-            return False
+        play_count_known = getattr(score.song, "play_count_known", False)
 
-        if score.song.starred:
-            return days_since > ForgottenMixConfig.RECENT_DAYS_LIMIT
+        if days_since is not None:
+            play_count_key = score.play_count if play_count_known else float("inf")
+            return (0, -days_since, play_count_key, score.song_id)
 
-        return (
-            score.play_count >= ForgottenMixConfig.PLAY_COUNT_MIN
-            and days_since > ForgottenMixConfig.NON_FAVORITE_DAYS_LIMIT
-        )
+        if play_count_known and score.play_count > 0:
+            return (1, score.play_count, score.song_id)
+        if play_count_known and score.play_count == 0:
+            return (2, 0, score.song_id)
+        return (3, 0, score.song_id)
 
     def generate(
         self,
@@ -38,41 +33,43 @@ class ForgottenStrategy(BaseStrategy):
         clean_pool: list[Song],
         context: dict[str, Any],
     ) -> list[Song]:
-        favorite_candidates = [
-            score for score in scored_list
-            if score.song.starred and self.is_eligible(score, days_map)
-        ]
-        non_favorite_candidates = [
-            score for score in scored_list
-            if not score.song.starred and self.is_eligible(score, days_map)
-        ]
+        ranked_scores = sorted(
+            scored_list,
+            key=lambda score: self.sort_key(score, days_map),
+        )
 
         context["forgotten_diagnostics"] = {
             "scored_tracks": len(scored_list),
             "unknown_last_played": sum(
                 score.song_id not in days_map for score in scored_list
             ),
-            "eligible_favorites": len(favorite_candidates),
-            "eligible_non_favorites": len(non_favorite_candidates),
+            "known_last_played": sum(
+                score.song_id in days_map for score in scored_list
+            ),
+            "unknown_date_played": sum(
+                score.song_id not in days_map
+                and getattr(score.song, "play_count_known", False)
+                and score.play_count > 0
+                for score in scored_list
+            ),
+            "unknown_date_unplayed": sum(
+                score.song_id not in days_map
+                and getattr(score.song, "play_count_known", False)
+                and score.play_count == 0
+                for score in scored_list
+            ),
+            "unknown_playback_metadata": sum(
+                score.song_id not in days_map
+                and not getattr(score.song, "play_count_known", False)
+                for score in scored_list
+            ),
         }
 
-        # Prefer forgotten favorites, then fill remaining slots with played
-        # non-favorites. Both groups require a known last-played age.
-        favorite_candidates.sort(
-            key=lambda score: days_map[score.song_id], reverse=True
-        )
-        non_favorite_candidates.sort(
-            key=lambda score: days_map[score.song_id], reverse=True
-        )
-
         selected = []
-        for score in favorite_candidates[:limit]:
-            score.song.selection_source = "forgotten_favorite"
-            selected.append(score.song)
-
-        remaining = max(0, limit - len(selected))
-        for score in non_favorite_candidates[:remaining]:
-            score.song.selection_source = "recent"
+        for score in ranked_scores[:max(0, limit)]:
+            score.song.selection_source = (
+                "forgotten_favorite" if score.song.starred else "recent"
+            )
             selected.append(score.song)
 
         return selected
