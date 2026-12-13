@@ -156,6 +156,12 @@ class SettingsPage(QWidget):
         p_data = s.get("profiles", [])
         self._profiles = [ServerProfile.from_dict(d) for d in p_data] if p_data else [ServerProfile(name="Local", url="", username="", password="")]
         self._refresh_profile_combos(s.get("active_profile", "Local"))
+        if any(profile.credential_missing for profile in self._profiles):
+            QMessageBox.warning(
+                self, tr(TKey.SETTINGS_TITLE),
+                "Windows Credential Manager に保存済みのパスワードが見つかりません。"
+                "該当プロファイルのパスワードを再入力して保存してください。",
+            )
         self.combo_lang.blockSignals(True)
         idx = self.combo_lang.findData(TranslationManager.instance().current_lang)
         if idx >= 0: self.combo_lang.setCurrentIndex(idx)
@@ -215,10 +221,19 @@ class SettingsPage(QWidget):
             self._refresh_profile_combos(settings.get("active_profile", remaining_names[0]))
 
     def _on_test_connection(self) -> None:
-        self.lbl_test_status.setText(tr(TKey.SETTINGS_STATUS_CONNECTING)); self.lbl_test_status.setStyleSheet("color: orange;")
-        client = NavidromeClient(self.edit_server_url.text(), self.edit_username.text(), self.edit_password.text())
-        self._last_test_result = client.test_connection()
-        self._update_status_label(self._last_test_result)
+        self.lbl_test_status.setText(tr(TKey.SETTINGS_STATUS_CONNECTING))
+        self.lbl_test_status.setStyleSheet("color: orange;")
+        client = NavidromeClient(
+            self.edit_server_url.text(),
+            self.edit_username.text(),
+            self.edit_password.text(),
+            self._context.logger,
+        )
+        try:
+            self._last_test_result = client.test_connection()
+            self._update_status_label(self._last_test_result)
+        finally:
+            client.close()
 
     def _on_language_ui_changed(self) -> None:
         code = self.combo_lang.currentData()
@@ -260,6 +275,8 @@ class SettingsPage(QWidget):
             self._profiles[idx].url = self.edit_server_url.text().strip()
             self._profiles[idx].username = self.edit_username.text().strip()
             self._profiles[idx].password = self.edit_password.text()
+            if self.edit_password.text():
+                self._profiles[idx].credential_missing = False
             if primary_name == old_profile_name:
                 primary_name = new_profile_name
             if secondary_name == old_profile_name:
@@ -279,7 +296,6 @@ class SettingsPage(QWidget):
         s.set("mix.auto_update", self.chk_mix_auto.isChecked())
         s.set("connection.server_url", self.edit_server_url.text())
         s.set("connection.username", self.edit_username.text())
-        s.set("connection.password", self.edit_password.text())
 
         new_profiles = [profile.to_dict() for profile in self._profiles]
 
@@ -315,13 +331,71 @@ class SettingsPage(QWidget):
             s.get("mix.auto_update", False),
         )
         scheduler_changed = old_scheduler != new_scheduler
-        s.save()
+
+        # 接続テストと一般設定の保存を分離します。
+        connection_candidate = None
+        connection_error = None
+        if conn_changed:
+            profile_by_name = {profile.get("name"): profile for profile in new_profiles}
+            candidates = [
+                profile_by_name[name]
+                for name in (primary_name, secondary_name)
+                if profile_by_name.get(name) and profile_by_name[name].get("url")
+            ]
+            if candidates:
+                connection_error = "設定は保存しましたが、Navidromeへの接続に失敗しました。"
+                for profile in candidates:
+                    candidate = NavidromeClient(
+                        profile.get("url", ""), profile.get("username", ""),
+                        profile.get("password", ""), self._context.logger,
+                    )
+                    try:
+                        result = candidate.test_connection()
+                    except Exception as exc:
+                        result = None
+                        connection_error = str(exc)
+                    if result is not None and result.success:
+                        connection_candidate = candidate
+                        connection_error = None
+                        break
+                    if result is not None:
+                        connection_error = result.error_message or connection_error
+                    candidate.close()
+            else:
+                connection_candidate = NavidromeClient("", "", "", self._context.logger)
+
+        try:
+            s.save()
+        except Exception as exc:
+            if connection_candidate:
+                connection_candidate.close()
+            QMessageBox.critical(
+                self, tr(TKey.SETTINGS_TITLE), f"設定を保存できませんでした: {exc}",
+            )
+            return
+
+        if connection_candidate:
+            try:
+                self._context.replace_connection_services_callback(connection_candidate)
+                main_window = self.window()
+                refresh_status = getattr(main_window, "retranslate_ui", None)
+                if callable(refresh_status):
+                    refresh_status()
+            except Exception as exc:
+                connection_candidate.close()
+                connection_error = (
+                    "設定は保存しましたが、実行中の接続先を切り替えられませんでした。"
+                    "アプリケーションを再起動して接続状態をご確認ください。\n" + str(exc)
+                )
+
+        # 保存時に確定したcredential_targetをGUIモデルへ戻します。
+        self._profiles = [ServerProfile.from_dict(item) for item in s.get("profiles", [])]
 
         scheduler = self._context.scheduler_service
         if scheduler:
             if not s.get("scheduler.enabled", False):
                 scheduler.stop()
-            elif scheduler_changed:
+            elif scheduler_changed or connection_candidate:
                 scheduler.start(
                     mode=s.get("scheduler.mode", "daily"),
                     target_time=s.get("scheduler.time", "07:00"),
@@ -332,17 +406,12 @@ class SettingsPage(QWidget):
                     run_on_startup=False,
                 )
 
-        if conn_changed:
-            QMessageBox.information(
-                self,
-                tr(TKey.DIALOG_RESTART_REQUIRED_TITLE),
-                tr(TKey.DIALOG_RESTART_REQUIRED_MSG)
-            )
+        if connection_error:
+            QMessageBox.warning(self, tr(TKey.SETTINGS_TITLE), connection_error)
         else:
             QMessageBox.information(
-                self,
-                tr(TKey.DIALOG_SAVE_SUCCESS_TITLE),
-                tr(TKey.DIALOG_SAVE_SUCCESS_MSG)
+                self, tr(TKey.DIALOG_SAVE_SUCCESS_TITLE), tr(TKey.DIALOG_SAVE_SUCCESS_MSG),
             )
-
         self._refresh_profile_combos(self.edit_prof_name.text())
+
+
