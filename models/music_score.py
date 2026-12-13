@@ -20,7 +20,7 @@ class MusicScore:
     last_played: Optional[datetime] = None
 
     # ScoringCalculator が設定する未補正の評価成分。
-    # recency / popularity / favorite は0～100、randomは0～10。
+    # recency / popularity / favorite / similarity は0～100、randomは0～10。
     recency_score: float = 0.0
     popularity_score: float = 0.0
     favorite_score: float = 0.0
