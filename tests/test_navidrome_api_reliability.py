@@ -3,6 +3,7 @@ from unittest.mock import Mock, patch
 
 from api.navidrome_client import NavidromeClient
 from models.song import Song
+from services.favorites_service import FavoritesService
 
 
 class NavidromeApiReliabilityTests(unittest.TestCase):
@@ -46,6 +47,34 @@ class NavidromeApiReliabilityTests(unittest.TestCase):
             ["0", "500"],
         )
         self.assertTrue(all(call.kwargs["raise_on_error"] for call in self.client._request.call_args_list))
+
+    def test_favorites_api_failure_does_not_cache_empty_result(self):
+        cache = Mock()
+        cache.get.return_value = None
+        client = Mock()
+        client.server_url = "https://navidrome.example"
+        client.username = "user"
+        client.get_starred.side_effect = RuntimeError("API unavailable")
+        service = FavoritesService(client, cache)
+
+        with self.assertRaisesRegex(RuntimeError, "API unavailable"):
+            service.sync_favorites()
+
+        client.get_starred.assert_called_once_with(raise_on_error=True)
+        cache.set.assert_not_called()
+
+    def test_favorites_failure_preserves_existing_in_memory_values(self):
+        client = Mock()
+        client.server_url = "https://navidrome.example"
+        client.username = "user"
+        client.get_starred.side_effect = RuntimeError("API unavailable")
+        service = FavoritesService(client)
+        service._starred_song_ids = {"known-favorite"}
+
+        with self.assertRaises(RuntimeError):
+            service.sync_favorites()
+
+        self.assertEqual(service._starred_song_ids, {"known-favorite"})
 
     def test_playlist_creation_uses_form_post_not_get(self):
         payload = {"subsonic-response": {
