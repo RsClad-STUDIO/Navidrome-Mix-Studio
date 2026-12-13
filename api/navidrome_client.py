@@ -19,6 +19,7 @@ class NavidromeClient:
         self.username = username
         self.password = password
         self._logger = logger or logging.getLogger(__name__)
+        self._open_subsonic_extensions: set[str] | None = None
 
     def _get_base_params(self) -> dict[str, str]:
         """共通パラメータ。"""
@@ -348,16 +349,23 @@ class NavidromeClient:
 
     def get_open_subsonic_extensions(self) -> set[str]:
         """サーバーが広告するOpenSubsonic拡張名を取得します。"""
-        response = self._request("getOpenSubsonicExtensions")
+        if self._open_subsonic_extensions is not None:
+            return set(self._open_subsonic_extensions)
+
+        response = self._request(
+            "getOpenSubsonicExtensions", raise_on_error=True
+        )
         payload = response.get("openSubsonicExtensions") or {}
         extensions = payload.get("extension") or []
         if isinstance(extensions, dict):
             extensions = [extensions]
-        return {
+        names = {
             str(extension.get("name"))
             for extension in extensions
             if extension.get("name")
         }
+        self._open_subsonic_extensions = names
+        return set(names)
 
     def get_similar_songs(
         self, song_id: str, count: int = 20
