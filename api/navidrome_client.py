@@ -19,7 +19,12 @@ class NavidromeClient:
         self.username = username
         self.password = password
         self._logger = logger or logging.getLogger(__name__)
+        self._session = requests.Session()
         self._open_subsonic_extensions: set[str] | None = None
+
+    def close(self) -> None:
+        """保持しているHTTPセッションを閉じます。"""
+        self._session.close()
 
     def _get_base_params(self) -> dict[str, str]:
         """共通パラメータ。"""
@@ -48,7 +53,7 @@ class NavidromeClient:
         params = self._get_base_params()
 
         try:
-            resp = requests.get(url, params=params, timeout=10)
+            resp = self._session.get(url, params=params, timeout=10)
             elapsed_ms = int((time.perf_counter() - start_perf) * 1000)
 
             if resp.status_code == 404:
@@ -103,9 +108,9 @@ class NavidromeClient:
             request_method = method.upper()
             if request_method == "POST":
                 body = list(req_params.items()) + (form_data or [])
-                resp = requests.post(url, data=body, timeout=30)
+                resp = self._session.post(url, data=body, timeout=30)
             elif request_method == "GET":
-                resp = requests.get(url, params=req_params, timeout=30)
+                resp = self._session.get(url, params=req_params, timeout=30)
             else:
                 raise ValueError("Unsupported HTTP method: " + method)
             if resp.status_code == 404:
