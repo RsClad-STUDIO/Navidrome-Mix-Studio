@@ -59,7 +59,7 @@ class RegressionFixTests(unittest.TestCase):
             return {}
         client._request = Mock(side_effect=response_for)
         self.assertEqual(client.get_playlists(), [{"id": "pl-1", "name": "One"}])
-        with self.assertRaisesRegex(RuntimeError, "No supported playback-history"):
+        with self.assertRaisesRegex(NotImplementedError, "playCount/played"):
             client.get_history()
         self.assertNotIn(
             "getNowPlaying",
@@ -264,16 +264,12 @@ class RegressionFixTests(unittest.TestCase):
         self.assertEqual(len(songs), 1)
         self.assertEqual(songs[0].id, "song-1")
 
-    def test_single_recent_played_and_history_entries_are_normalized(self):
+    def test_history_listing_is_not_assumed_to_be_a_supported_endpoint(self):
         client = NavidromeClient("http://example.test", "user", "pass")
-        client._request = Mock(return_value={
-            "recentPlayed": {"entry": {"id": "recent-1"}}
-        })
-        self.assertEqual(client.get_history(), [{"id": "recent-1"}])
-        client._request = Mock(return_value={
-            "history": {"item": {"id": "history-1"}}
-        })
-        self.assertEqual(client.get_history(), [{"id": "history-1"}])
+        client._request = Mock()
+        with self.assertRaisesRegex(NotImplementedError, "playCount/played"):
+            client.get_history()
+        client._request.assert_not_called()
 
     def test_diversity_caps_scale_with_requested_mix_size(self):
         self.assertEqual(AlbumFilter(target_size=25).max_per_album, 6)
