@@ -159,12 +159,16 @@ class MixGenerator:
     def _playback_metadata_status(songs: List[Song]) -> tuple[bool, bool]:
         """Return (available, empty) using complete per-track playCount metadata."""
         if not songs or not all(
-            getattr(song, "play_count_known", False) for song in songs
+            getattr(song, "play_count_known", False)
+            or song.last_played is not None
+            for song in songs
         ):
             return False, False
 
         is_empty = all(
-            song.play_count == 0 and song.last_played is None
+            getattr(song, "play_count_known", False)
+            and song.play_count == 0
+            and song.last_played is None
             for song in songs
         )
         return True, is_empty
