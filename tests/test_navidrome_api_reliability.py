@@ -1,7 +1,10 @@
 import unittest
+from datetime import datetime
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from api.navidrome_client import NavidromeClient
+from engine.pipeline.candidate_pipeline import CandidatePipeline
 from models.song import Song
 from services.favorites_service import FavoritesService
 
@@ -103,6 +106,44 @@ class NavidromeApiReliabilityTests(unittest.TestCase):
             self.client._request.call_args_list[1].args[0],
             "getSonicSimilarTracks",
         )
+
+    def test_candidate_pipeline_uses_sonic_similarity_when_advertised(self):
+        client = NavidromeClient("https://navidrome.example", "user", "key")
+        client.get_open_subsonic_extensions = Mock(
+            return_value={"sonicSimilarity"}
+        )
+        client.get_similar_songs = Mock(
+            return_value=[{"id": "related-song"}]
+        )
+        favorites = FavoritesService(client)
+        favorites._starred_song_ids = {"favorite-seed"}
+
+        seed = Song(
+            id="favorite-seed", title="Seed", artist="Seed Artist",
+            play_count=4,
+        )
+        related = Song(
+            id="related-song", title="Related", artist="Other Artist",
+            play_count=2,
+        )
+        pipeline = CandidatePipeline(
+            favorites,
+            SimpleNamespace(get_song_occurrence_counts=lambda preset: {}),
+            None,
+        )
+
+        _, scores, _ = pipeline.execute(
+            [seed, related],
+            {},
+            datetime.now(),
+            "Daily Mix",
+            {},
+        )
+
+        related_score = next(score for score in scores if score.song_id == "related-song")
+        self.assertTrue(related.similarity_hint)
+        self.assertEqual(related_score.similarity_score, 100.0)
+        client.get_similar_songs.assert_called_once_with("favorite-seed", count=20)
 
     def test_similar_song_api_uses_standard_endpoint_without_sonic_extension(self):
         self.client._request = Mock(side_effect=[
