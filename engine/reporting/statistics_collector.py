@@ -126,8 +126,9 @@ class StatisticsCollector:
         med_s = final_scores[len(final_scores)//2] if final_scores else 0
         std_s = math.sqrt(sum((x - avg_s)**2 for x in final_scores)/len(final_scores)) if final_scores else 0
         
-        lib_art = len({s.artist for s in all_songs}) or 1
-        lib_alb = len({s.album for s in all_songs}) or 1
+        # Only post-purge candidates can contribute to the generated Mix.
+        lib_art = len({s.artist for s in clean_pool})
+        lib_alb = len({s.album for s in clean_pool})
         mix_art = len({s.artist for s in final_songs})
         mix_alb = len({s.album for s in final_songs})
         # Measure diversity against the maximum possible unique entities in this Mix,
