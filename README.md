@@ -180,27 +180,25 @@ The dependencies are listed in `requirements.txt`.
 
 ### 1. Configure Navidrome
 
-Open **Settings** and enter:
+Open **Settings**, create or select a server profile, and enter:
 
 - Server URL
 - Username
 - Password
 
-Save the settings.
+Save the settings. When a configured primary or secondary profile connects successfully, the application switches to it immediately; restarting the application is not required.
 
-### 2. Connect
+Passwords are stored in the current Windows user's **Credential Manager**. The JSON settings file stores only an application-scoped credential reference, not the password. Existing plaintext profile passwords are migrated to Credential Manager when the settings are loaded. If the credential is unavailable (for example, after moving `config.json` to another Windows account or PC), the application asks you to re-enter the password; unrelated settings can still be saved. A failed connection test also does not discard other settings, and the current live connection remains active until a profile connects successfully.
 
-Use the connection control to connect to your Navidrome server. Once connected, the application can retrieve the library and account data needed for Mix generation.
-
-### 3. Load and Analyze Your Library
+### 2. Load and Analyze Your Library
 
 The application retrieves tracks and supporting information such as favorites and listening history. The analysis is used by the recommendation engine.
 
-### 4. Generate a Mix
+### 3. Generate a Mix
 
 Choose one of the four Mix types, adjust the desired track count and available filters, then select **Generate**.
 
-### 5. Review and Save
+### 4. Review and Save
 
 Review the generated tracks and save the Mix to Navidrome. The resulting playlist is available to other clients connected to the same Navidrome server.
 
