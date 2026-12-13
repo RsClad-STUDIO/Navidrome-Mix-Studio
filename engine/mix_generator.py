@@ -35,8 +35,12 @@ class MixGenerator:
         self._last_scored_list = []
         self._last_history_duplicate = False
 
-    def generate_mix(self, preset_name: str, limit: int = 25, **kwargs) -> list[Song]:
+    def generate_mix(self, preset_name: str, limit: int | None = None, **kwargs) -> list[Song]:
         start_time = time.perf_counter()
+        strategy = self._strategy_factory.create(preset_name)
+        limit, filter_config = self._resolve_preset_config(
+            preset_name, limit, kwargs
+        )
         now = datetime.now()
 
         if self._favorites_service:
@@ -101,7 +105,6 @@ class MixGenerator:
             "query": query,
             **filter_config,
         }
-        strategy = self._strategy_factory.create(preset_name)
         raw_candidates = strategy.generate(
             scored_list, days_map, limit * 2, clean_pool, context
         )

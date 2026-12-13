@@ -73,11 +73,22 @@ class StatisticsCollector:
             make_util(
                 "Recent",
                 lambda score: (
-                    score.song_id in days_map
-                    and days_map[score.song_id] <= 14
+                    not score.song.starred
+                    and score.song_id in days_map
+                    and days_map[score.song_id] <= DailyMixConfig.RECENT_DAYS_THRESHOLD
                 ),
             ),
-            make_util("High PlayCount", lambda score: score.play_count >= 50),
+            make_util(
+                "Past",
+                lambda score: (
+                    not score.song.starred
+                    and score.play_count >= DailyMixConfig.PAST_PLAY_COUNT_MIN
+                    and score.song_id in days_map
+                    and days_map[score.song_id] > DailyMixConfig.PAST_DAYS_THRESHOLD
+                    and score.artist not in core_artists
+                    and score.album not in core_albums
+                ),
+            ),
             make_util(
                 "Album Candidates",
                 lambda score: score.album in selected_albums,
