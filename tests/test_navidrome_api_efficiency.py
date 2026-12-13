@@ -103,6 +103,32 @@ class NavidromeApiEfficiencyTests(unittest.TestCase):
         self.assertTrue(service.is_song_favorite("previously-favorited"))
         self.assertFalse(service.is_song_favorite("song-1"))
 
+    def test_connection_uses_persistent_http_session(self):
+        response = Mock(status_code=200)
+        response.json.return_value = {
+            "subsonic-response": {"status": "ok", "version": "1.16.1"}
+        }
+        self.client._session = Mock()
+        self.client._session.get.return_value = response
+
+        result = self.client.test_connection()
+
+        self.assertTrue(result.success)
+        self.client._session.get.assert_called_once()
+
+    def test_api_request_uses_persistent_http_session(self):
+        response = Mock(status_code=200)
+        response.json.return_value = {
+            "subsonic-response": {"status": "ok", "ping": {}}
+        }
+        self.client._session = Mock()
+        self.client._session.get.return_value = response
+
+        result = self.client._request("ping")
+
+        self.assertEqual(result, {"status": "ok", "ping": {}})
+        self.client._session.get.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
