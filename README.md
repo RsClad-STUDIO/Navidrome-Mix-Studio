@@ -234,7 +234,7 @@ Core integration behavior has also been checked against a live Navidrome instanc
 5. Mix generation with no play-count history (the previously observed unexpected six-track result)
 6. Prevention of duplicate playlist creation
 
-All six integration checks passed in that test environment. Results may vary with different Navidrome versions, server configurations, accounts, and libraries.
+All six integration checks passed in that test environment. These checks predate the expanded API and recommendation-pipeline changes in the current PR and must be rerun before those changes are considered live-validated. Results may vary with different Navidrome versions, server configurations, accounts, and libraries.
 
 The project continues to receive maintenance and reliability improvements. A successful test run does not guarantee that every optional feature or environment has been exhaustively tested.
 
