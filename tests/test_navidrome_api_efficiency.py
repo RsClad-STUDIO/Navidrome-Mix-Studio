@@ -97,7 +97,8 @@ class NavidromeApiEfficiencyTests(unittest.TestCase):
         service = FavoritesService(client, cache_manager=cache)
         service._starred_song_ids = {"previously-favorited"}
 
-        service.sync_favorites()
+        with self.assertRaisesRegex(RuntimeError, "API unavailable"):
+            service.sync_favorites()
 
         cache.set.assert_not_called()
         self.assertTrue(service.is_song_favorite("previously-favorited"))
