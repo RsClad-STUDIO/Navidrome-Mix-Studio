@@ -1,7 +1,7 @@
 """アーティスト情報を表すデータモデル。"""
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 
 @dataclass
@@ -11,10 +11,10 @@ class Artist:
     id: str
     name: str
     album_count: int = 0
-    artist_image_url: Optional[str] = None
+    artist_image_url: str | None = None
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Artist":
+    def from_dict(cls, data: dict[str, Any]) -> "Artist":
         """APIレスポンスの辞書データからArtistインスタンスを生成します。
 
         Args:

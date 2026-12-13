@@ -1,9 +1,10 @@
 import re
-from typing import Dict
+from typing import ClassVar
+
 
 class TitleNormalizer:
     # 判定ルール：前後がアルファベットでない独立した単語として判定
-    RULES = {
+    RULES: ClassVar[dict[str, list[str]]] = {
         "live": [r"live", r"concert", r"ライブ", r"コンサート", r"録画", r"完全版", r"公演"],
         "instrumental": [
             r"instrumental", r"inst\b", r"off vocal", r"backing track", 
@@ -16,9 +17,9 @@ class TitleNormalizer:
     }
 
     @staticmethod
-    def detect_versions(text: str) -> Dict[str, bool]:
+    def detect_versions(text: str) -> dict[str, bool]:
         if not text:
-            return {k: False for k in TitleNormalizer.RULES.keys()}
+            return {k: False for k in TitleNormalizer.RULES}
 
         text_lower = text.lower()
         results = {}

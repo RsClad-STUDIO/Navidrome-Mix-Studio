@@ -1,5 +1,6 @@
 from enum import StrEnum
 
+
 class TKey(StrEnum):
     # --- App / Sidebar ---
     MAIN_APP_TITLE = "main.app.title"

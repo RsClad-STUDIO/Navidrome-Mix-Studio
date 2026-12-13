@@ -1,5 +1,5 @@
 from collections import Counter
-from typing import List, Optional
+
 from models.song import Song
 
 
@@ -10,14 +10,14 @@ class ArtistFilter:
         self,
         level: str = "Normal",
         target_size: int = 25,
-        available_artist_count: Optional[int] = None,
+        available_artist_count: int | None = None,
     ) -> None:
         # Preserve preset ratios; derive the actual artist cap from the requested output size.
         self.max_ratio = 0.6 if level == "Low" else (0.3 if level == "High" else 0.5)
         self.target_size = max(1, target_size)
         self.available_artist_count = available_artist_count
 
-    def apply(self, songs: List[Song]) -> List[Song]:
+    def apply(self, songs: list[Song]) -> list[Song]:
         if not songs:
             return []
 

@@ -1,21 +1,25 @@
 import math
 from collections import Counter
-from typing import List, Dict, Any
-from models.song import Song
-from models.music_score import MusicScore
-from models.statistics_data import (
-    StatisticsData, UtilizationRow, RotationStats, 
-    ScoreStats, DiversityStats
-)
+
 from engine.pipeline.rotation_calculator import RotationCalculator
+from models.music_score import MusicScore
+from models.song import Song
+from models.statistics_data import (
+    DiversityStats,
+    RotationStats,
+    ScoreStats,
+    StatisticsData,
+    UtilizationRow,
+)
+
 
 class StatisticsCollector:
     """各工程の確定情報を集約し、不整合のない StatisticsData を生成。"""
 
-    def collect(self, preset_name: str, limit: int, all_songs: List[Song], clean_pool: List[Song],
-                scored_list: List[MusicScore], final_songs: List[Song], filtered_songs: List[Song],
-                refill_songs: List[Song], days_map: Dict[str, int], rotation_history: Dict[str, int],
-                gen_time_ms: int, context: Dict) -> StatisticsData:
+    def collect(self, preset_name: str, limit: int, all_songs: list[Song], clean_pool: list[Song],
+                scored_list: list[MusicScore], final_songs: list[Song], filtered_songs: list[Song],
+                refill_songs: list[Song], days_map: dict[str, int], rotation_history: dict[str, int],
+                gen_time_ms: int, context: dict) -> StatisticsData:
         """
         選曲プロセスの各段階（Strategy/Filter/Refill）からデータを収集。
         Utilization は filtered_songs (戦略による初期選出) のみに基づいて計算されます。
@@ -77,10 +81,10 @@ class StatisticsCollector:
         med_s = final_scores[len(final_scores)//2] if final_scores else 0
         std_s = math.sqrt(sum((x - avg_s)**2 for x in final_scores)/len(final_scores)) if final_scores else 0
         
-        lib_art = len(set(s.artist for s in all_songs)) or 1
-        lib_alb = len(set(s.album for s in all_songs)) or 1
-        mix_art = len(set(s.artist for s in final_songs))
-        mix_alb = len(set(s.album for s in final_songs))
+        lib_art = len({s.artist for s in all_songs}) or 1
+        lib_alb = len({s.album for s in all_songs}) or 1
+        mix_art = len({s.artist for s in final_songs})
+        mix_alb = len({s.album for s in final_songs})
         # Measure diversity against the maximum possible unique entities in this Mix,
         # not against the entire library (which unfairly penalizes large libraries).
         max_mix_artists = min(len(final_songs), lib_art)

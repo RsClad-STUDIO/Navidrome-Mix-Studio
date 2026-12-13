@@ -1,10 +1,10 @@
 """アプリケーションのエントリーポイント。"""
 
+import ctypes
 import logging
 import sys
 
 from core.app import Application
-import ctypes
 
 ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
     "RsClad-STUDIO.NavidromeMixStudio"

@@ -4,8 +4,7 @@ import json
 import logging
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Optional
-from core.exceptions import CacheError
+from typing import Any
 
 
 class CacheManager:
@@ -15,7 +14,7 @@ class CacheManager:
         self,
         cache_dir: str = "cache",
         expire_hours: int = 24,
-        logger: Optional[logging.Logger] = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         """
         Args:
@@ -28,7 +27,7 @@ class CacheManager:
         self._logger = logger or logging.getLogger(__name__)
         self._cache_dir.mkdir(parents=True, exist_ok=True)
 
-    def get(self, key: str) -> Optional[Any]:
+    def get(self, key: str) -> Any | None:
         """指定されたキーのデータ（有効期限内）を取得します。破損時は自動削除します。"""
         file_path = self._cache_dir / f"{key}.json"
         if not file_path.exists():
@@ -50,7 +49,7 @@ class CacheManager:
                 return None
 
             return data.get("payload")
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
             self._logger.warning(f"Failed to read cache '{key}', deleting: {e}")
             self.delete(key)
             return None
@@ -66,7 +65,7 @@ class CacheManager:
             with open(file_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
             return True
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             self._logger.error(f"Failed to write cache '{key}': {e}")
             return False
 
@@ -76,7 +75,7 @@ class CacheManager:
         if file_path.exists():
             try:
                 file_path.unlink()
-            except Exception as e:
+            except OSError as e:
                 self._logger.error(f"Failed to delete cache '{key}': {e}")
 
     def clear_all(self) -> None:
@@ -84,5 +83,5 @@ class CacheManager:
         for file in self._cache_dir.glob("*.json"):
             try:
                 file.unlink()
-            except Exception as e:
+            except OSError as e:
                 self._logger.error(f"Failed to delete {file}: {e}")

@@ -1,12 +1,15 @@
-from typing import List, Dict, Any
-from .base_strategy import BaseStrategy
-from models.song import Song
-from models.music_score import MusicScore
+from typing import Any
+
 from engine.non_favorite_recommender import NonFavoriteRecommender
+from models.music_score import MusicScore
+from models.song import Song
+
+from .base_strategy import BaseStrategy
 from .strategy_config import DiscoveryMixConfig
 
+
 class DiscoveryStrategy(BaseStrategy):
-    def generate(self, scored_list: List[MusicScore], days_map: Dict[str, int], limit: int, clean_pool: List[Song], context: Dict[str, Any]) -> List[Song]:
+    def generate(self, scored_list: list[MusicScore], days_map: dict[str, int], limit: int, clean_pool: list[Song], context: dict[str, Any]) -> list[Song]:
         # 候補：再生回数 3回未満
         unheard_pool = [s for s in clean_pool if s.play_count < DiscoveryMixConfig.PLAY_COUNT_THRESHOLD_INITIAL and not s.starred]
         actual_favorites = [ms.song for ms in scored_list if ms.song.starred]

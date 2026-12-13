@@ -1,5 +1,7 @@
-from .base_score import BaseScore
 from models.song import Song
+
+from .base_score import BaseScore
+
 
 class FavoriteScore(BaseScore):
     def calculate(self, song: Song, **kwargs) -> float:

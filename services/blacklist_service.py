@@ -5,7 +5,7 @@ json_path = "config/blacklist.json"
 import json
 import logging
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+
 from models.song import Song
 
 
@@ -15,15 +15,15 @@ class BlacklistService:
     def __init__(
         self,
         filepath: str = "config/blacklist.json",
-        logger: Optional[logging.Logger] = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         self._filepath = Path(filepath)
         self._logger = logger or logging.getLogger(__name__)
 
-        self._songs: Set[str] = set()
-        self._albums: Set[str] = set()
-        self._artists: Set[str] = set()
-        self._genres: Set[str] = set()
+        self._songs: set[str] = set()
+        self._albums: set[str] = set()
+        self._artists: set[str] = set()
+        self._genres: set[str] = set()
 
         self.load()
 
@@ -40,7 +40,7 @@ class BlacklistService:
                 self._albums = set(data.get("albums", []))
                 self._artists = set(data.get("artists", []))
                 self._genres = set(data.get("genres", []))
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
             self._logger.error(f"Failed to load blacklist: {e}")
 
     def save(self) -> None:
@@ -48,15 +48,15 @@ class BlacklistService:
         try:
             self._filepath.parent.mkdir(parents=True, exist_ok=True)
             data = {
-                "songs": sorted(list(self._songs)),
-                "albums": sorted(list(self._albums)),
-                "artists": sorted(list(self._artists)),
-                "genres": sorted(list(self._genres)),
+                "songs": sorted(self._songs),
+                "albums": sorted(self._albums),
+                "artists": sorted(self._artists),
+                "genres": sorted(self._genres),
             }
             with open(self._filepath, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             self._logger.info("Blacklist saved successfully.")
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             self._logger.error(f"Failed to save blacklist: {e}")
 
     def add_item(self, category: str, value: str) -> None:
@@ -86,13 +86,13 @@ class BlacklistService:
             self._genres.discard(value)
         self.save()
 
-    def get_all(self) -> Dict[str, List[str]]:
+    def get_all(self) -> dict[str, list[str]]:
         """カテゴリーごとのリストを返します。"""
         return {
-            "songs": sorted(list(self._songs)),
-            "albums": sorted(list(self._albums)),
-            "artists": sorted(list(self._artists)),
-            "genres": sorted(list(self._genres)),
+            "songs": sorted(self._songs),
+            "albums": sorted(self._albums),
+            "artists": sorted(self._artists),
+            "genres": sorted(self._genres),
         }
 
     def is_blacklisted(self, song: Song) -> bool:

@@ -1,5 +1,6 @@
 from models.statistics_data import StatisticsData
 
+
 class ReportFormatter:
     """StatisticsDataを受け取り、表示専用のテキストレポートを整形するクラス。"""
 
