@@ -4,13 +4,13 @@ import time
 from datetime import datetime
 from typing import List
 
-from models.song import Song
+from engine.factory.strategy_factory import StrategyFactory
+from engine.filters.diversity_engine import DiversityEngine
 from engine.pipeline.candidate_pipeline import CandidatePipeline
 from engine.pipeline.refill_engine import RefillEngine
-from engine.reporting.statistics_collector import StatisticsCollector
 from engine.reporting.report_formatter import ReportFormatter
-from engine.filters.diversity_engine import DiversityEngine
-from engine.factory.strategy_factory import StrategyFactory
+from engine.reporting.statistics_collector import StatisticsCollector
+from models.song import Song
 from services.mix_history_service import MixHistoryService
 
 
@@ -34,7 +34,7 @@ class MixGenerator:
         self._last_scored_list = []
         self._last_history_duplicate = False
 
-    def generate_mix(self, preset_name: str, limit: int = 25, **kwargs) -> List[Song]:
+    def generate_mix(self, preset_name: str, limit: int = 25, **kwargs) -> list[Song]:
         start_time = time.perf_counter()
         now = datetime.now()
 
@@ -156,7 +156,7 @@ class MixGenerator:
         return final_songs
 
     @staticmethod
-    def _playback_metadata_status(songs: List[Song]) -> tuple[bool, bool]:
+    def _playback_metadata_status(songs: list[Song]) -> tuple[bool, bool]:
         """Return (available, empty) using complete per-track playCount metadata."""
         if not songs or not all(
             getattr(song, "play_count_known", False)
@@ -173,7 +173,7 @@ class MixGenerator:
         )
         return True, is_empty
 
-    def _unique_by_id(self, songs: List[Song]) -> List[Song]:
+    def _unique_by_id(self, songs: list[Song]) -> list[Song]:
         seen, unique = set(), []
         for song in songs:
             if song.id not in seen:
@@ -181,7 +181,7 @@ class MixGenerator:
                 seen.add(song.id)
         return unique
 
-    def _save_to_history(self, preset: str, now: datetime, songs: List[Song]) -> None:
+    def _save_to_history(self, preset: str, now: datetime, songs: list[Song]) -> None:
         preset_key = preset.lower().replace(" ", "_")
         song_dicts = [
             {"id": song.id, "title": song.title, "artist": song.artist}

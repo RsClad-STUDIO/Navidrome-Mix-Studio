@@ -16,7 +16,7 @@ class CredentialTargetError(ValueError):
 
 
 class Settings:
-    DEFAULT_SETTINGS: Dict[str, Any] = {
+    DEFAULT_SETTINGS: dict[str, Any] = {
         "language": "ja",
         "connection": {"server_url": "", "username": ""},
         "window": {"width": 1100, "height": 700, "maximized": False},
@@ -33,7 +33,7 @@ class Settings:
         self._filepath = Path(filepath)
         self._credential_store = credential_store or WindowsCredentialStore()
         self._logger = logging.getLogger(__name__)
-        self._data: Dict[str, Any] = {}
+        self._data: dict[str, Any] = {}
         self._known_credential_targets = set()
         self._pending_credential_cleanup = set()
         self.load()
@@ -256,7 +256,7 @@ class Settings:
         self._known_credential_targets = new_targets | failed
         self._data.pop("pending_credential_cleanup", None)
 
-    def _write_json_atomically(self, data: Dict[str, Any]) -> None:
+    def _write_json_atomically(self, data: dict[str, Any]) -> None:
         self._filepath.parent.mkdir(parents=True, exist_ok=True)
         temp_path = None
         try:
@@ -295,12 +295,12 @@ class Settings:
             current = current[key]
         current[keys[-1]] = value
 
-    def _merge_dict(self, base: Dict[str, Any], override: Dict[str, Any]) -> None:
+    def _merge_dict(self, base: dict[str, Any], override: dict[str, Any]) -> None:
         for key, value in override.items():
             if key in base and isinstance(base[key], dict) and isinstance(value, dict):
                 self._merge_dict(base[key], value)
             else:
                 base[key] = value
 
-    def _deep_copy(self, data: Dict[str, Any]) -> Dict[str, Any]:
+    def _deep_copy(self, data: dict[str, Any]) -> dict[str, Any]:
         return json.loads(json.dumps(data))

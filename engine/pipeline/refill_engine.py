@@ -1,12 +1,12 @@
-from typing import Dict, List, Tuple
 import random
+from typing import Dict, List, Tuple
 
-from models.song import Song
-from models.music_score import MusicScore
 from engine.filters.album_filter import AlbumFilter
 from engine.filters.artist_filter import ArtistFilter
 from engine.filters.version_filter import VersionFilter
 from engine.strategies.strategy_config import DiscoveryMixConfig, ForgottenMixConfig
+from models.music_score import MusicScore
+from models.song import Song
 
 
 class RefillEngine:
@@ -14,15 +14,15 @@ class RefillEngine:
 
     @staticmethod
     def refill(
-        current_songs: List[Song],
-        scored_list: List[MusicScore],
+        current_songs: list[Song],
+        scored_list: list[MusicScore],
         limit: int,
         preset_name: str,
         days_map: dict,
-        filter_config: Dict = None,
+        filter_config: dict = None,
         history_available: bool = False,
         history_empty: bool = False,
-    ) -> Tuple[List[Song], List[Song]]:
+    ) -> tuple[list[Song], list[Song]]:
         final_list = list(current_songs[:limit])
         if len(final_list) >= limit:
             return final_list, []
@@ -47,7 +47,7 @@ class RefillEngine:
             available_artist_count=available_artist_count,
         )
         existing_ids = {song.id for song in final_list}
-        refilled_list: List[Song] = []
+        refilled_list: list[Song] = []
 
         # Shuffle before the stable score sort: scores stay ranked, while ties
         # no longer inherit the Navidrome API's album/group ordering.

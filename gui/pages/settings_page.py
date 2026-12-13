@@ -1,6 +1,6 @@
 """Phase 13.4: SettingsPage - Final Polished version."""
 
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, List
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGroupBox, QGridLayout,
     QLabel, QLineEdit, QPushButton, QComboBox, QMessageBox,
@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 class SettingsPage(QWidget):
     def __init__(self, context: "AppContext") -> None:
         super().__init__()
-        self._context: "AppContext" = context
-        self._profiles: List[ServerProfile] = []
+        self._context: AppContext = context
+        self._profiles: list[ServerProfile] = []
         self._last_test_result = None
 
         self._init_ui()
@@ -170,7 +170,7 @@ class SettingsPage(QWidget):
         self.spin_cache_expire.setValue(s.get("cache.expire_hours", 24))
         self.chk_sched_enable.setChecked(s.get("scheduler.enabled", False))
         midx = self.combo_sched_mode.findData(s.get("scheduler.mode", "daily"))
-        self.combo_sched_mode.setCurrentIndex(midx if midx >= 0 else 0)
+        self.combo_sched_mode.setCurrentIndex(max(midx, 0))
         self.time_sched.setTime(QTime.fromString(s.get("scheduler.time", "07:00"), "HH:mm"))
         self.spin_mix_count.setValue(s.get("mix.default_count", 50))
         self.chk_mix_auto.setChecked(s.get("mix.auto_update", False))

@@ -2,8 +2,10 @@
 
 import logging
 import time
-import requests
 from typing import Any
+
+import requests
+
 from models.server_profile import ConnectionResult
 
 

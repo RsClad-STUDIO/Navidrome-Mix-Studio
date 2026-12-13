@@ -12,26 +12,26 @@ class Song:
     id: str
     title: str
     artist: str
-    album: Optional[str] = None
-    year: Optional[int] = None
+    album: str | None = None
+    year: int | None = None
     play_count: int = 0
     starred: bool = False
     duration: int = 0
-    last_played: Optional[datetime] = None
+    last_played: datetime | None = None
     play_count_known: bool = True
     similarity_hint: bool = False
-    artist_id: Optional[str] = None
-    album_id: Optional[str] = None
-    album_artist: Optional[str] = None
-    album_artist_id: Optional[str] = None
+    artist_id: str | None = None
+    album_id: str | None = None
+    album_artist: str | None = None
+    album_artist_id: str | None = None
     artist_names: list[str] = field(default_factory=list)
     genres: list[str] = field(default_factory=list)
     moods: list[str] = field(default_factory=list)
-    bpm: Optional[int] = None
-    musicbrainz_id: Optional[str] = None
-    musicbrainz_artist_id: Optional[str] = None
-    musicbrainz_album_id: Optional[str] = None
-    musicbrainz_track_id: Optional[str] = None
+    bpm: int | None = None
+    musicbrainz_id: str | None = None
+    musicbrainz_artist_id: str | None = None
+    musicbrainz_album_id: str | None = None
+    musicbrainz_track_id: str | None = None
 
     @staticmethod
     def _name_list(value: Any) -> list[str]:
@@ -46,7 +46,7 @@ class Song:
         return names
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Song":
+    def from_dict(cls, data: dict[str, Any]) -> "Song":
         """APIレスポンスの辞書データからSongインスタンスを生成します。"""
         starred_raw = data.get("starred") or data.get("isStarred")
         starred = bool(starred_raw)

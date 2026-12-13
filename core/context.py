@@ -25,18 +25,18 @@ class AppContext:
         self,
         settings: Settings,
         logger: logging.Logger,
-        client: Optional[NavidromeClient] = None,
-        cache_manager: Optional[CacheManager] = None,
-        library_service: Optional[LibraryService] = None,
-        playlist_service: Optional[PlaylistService] = None,
-        history_service: Optional[HistoryService] = None,
-        analysis_service: Optional[AnalysisService] = None,
-        favorites_service: Optional[FavoritesService] = None,
-        blacklist_service: Optional[BlacklistService] = None,
-        preset_service: Optional[PresetService] = None,
-        mix_generator: Optional[MixGenerator] = None,
-        mix_service: Optional[MixService] = None,
-        scheduler_service: Optional[SchedulerService] = None,
+        client: NavidromeClient | None = None,
+        cache_manager: CacheManager | None = None,
+        library_service: LibraryService | None = None,
+        playlist_service: PlaylistService | None = None,
+        history_service: HistoryService | None = None,
+        analysis_service: AnalysisService | None = None,
+        favorites_service: FavoritesService | None = None,
+        blacklist_service: BlacklistService | None = None,
+        preset_service: PresetService | None = None,
+        mix_generator: MixGenerator | None = None,
+        mix_service: MixService | None = None,
+        scheduler_service: SchedulerService | None = None,
         library_analyzer=None,
         mix_history_service=None,
     ) -> None:
@@ -79,43 +79,43 @@ class AppContext:
         return self._logger
 
     @property
-    def client(self) -> Optional[NavidromeClient]:
+    def client(self) -> NavidromeClient | None:
         return self._client
 
     @property
-    def library_service(self) -> Optional[LibraryService]:
+    def library_service(self) -> LibraryService | None:
         return self._library_service
 
     @property
-    def playlist_service(self) -> Optional[PlaylistService]:
+    def playlist_service(self) -> PlaylistService | None:
         return self._playlist_service
 
     @property
-    def history_service(self) -> Optional[HistoryService]:
+    def history_service(self) -> HistoryService | None:
         return self._history_service
 
     @property
-    def analysis_service(self) -> Optional[AnalysisService]:
+    def analysis_service(self) -> AnalysisService | None:
         return self._analysis_service
 
     @property
-    def favorites_service(self) -> Optional[FavoritesService]:
+    def favorites_service(self) -> FavoritesService | None:
         return self._favorites_service
 
     @property
-    def blacklist_service(self) -> Optional[BlacklistService]:
+    def blacklist_service(self) -> BlacklistService | None:
         return self._blacklist_service
 
     @property
-    def preset_service(self) -> Optional[PresetService]:
+    def preset_service(self) -> PresetService | None:
         return self._preset_service
 
     @property
-    def mix_generator(self) -> Optional[MixGenerator]:
+    def mix_generator(self) -> MixGenerator | None:
         return self._mix_generator
 
     @property
-    def mix_service(self) -> Optional[MixService]:
+    def mix_service(self) -> MixService | None:
         return self._mix_service
 
     def replace_connection_services(
@@ -145,5 +145,5 @@ class AppContext:
         self._scheduler_service = scheduler_service
 
     @property
-    def scheduler_service(self) -> Optional[SchedulerService]:
+    def scheduler_service(self) -> SchedulerService | None:
         return self._scheduler_service

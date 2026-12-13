@@ -11,7 +11,7 @@ class ServerProfile:
     username: str
     password: str
     extra_settings: dict = field(default_factory=dict)
-    credential_target: Optional[str] = None
+    credential_target: str | None = None
     credential_missing: bool = False
 
     def to_dict(self) -> dict:

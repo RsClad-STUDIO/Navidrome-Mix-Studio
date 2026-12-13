@@ -1,8 +1,7 @@
 """アプリケーション全体のライフサイクルを管理するモジュール。 (Phase 13.1 対応)"""
 
 import sys
-import logging
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication
 
 from api.navidrome_client import NavidromeClient
 from cache.cache_manager import CacheManager

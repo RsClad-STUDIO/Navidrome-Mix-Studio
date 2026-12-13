@@ -1,8 +1,9 @@
 """Navidromeのお気に入り（Star）データを取得・同期・管理するサービス。"""
 
-import logging
 import hashlib
+import logging
 from typing import Optional, Set
+
 from api.navidrome_client import NavidromeClient
 from cache.cache_manager import CacheManager
 
@@ -13,16 +14,16 @@ class FavoritesService:
     def __init__(
         self,
         client: NavidromeClient,
-        cache_manager: Optional[CacheManager] = None,
-        logger: Optional[logging.Logger] = None,
+        cache_manager: CacheManager | None = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         self._client = client
         self._cache_manager = cache_manager
         self._logger = logger or logging.getLogger(__name__)
 
-        self._starred_song_ids: Set[str] = set()
-        self._starred_artist_names: Set[str] = set()
-        self._starred_album_names: Set[str] = set()
+        self._starred_song_ids: set[str] = set()
+        self._starred_artist_names: set[str] = set()
+        self._starred_album_names: set[str] = set()
 
     def sync_favorites(self, force_refresh: bool = False) -> None:
         """Navidrome APIまたはキャッシュからFavorites情報を最新化します。"""
@@ -89,7 +90,7 @@ class FavoritesService:
 
     def get_similar_song_ids(
         self, seed_song_ids: list[str], seed_limit: int = 3, count: int = 20
-    ) -> Set[str]:
+    ) -> set[str]:
         """Fetch optional sonic neighbors only when the server advertises the extension."""
         if not self.similarity_lookup_enabled or not seed_song_ids:
             return set()
@@ -103,7 +104,7 @@ class FavoritesService:
         if "sonicSimilarity" not in extensions:
             return set()
 
-        similar_ids: Set[str] = set()
+        similar_ids: set[str] = set()
         for seed_id in seed_song_ids[:seed_limit]:
             try:
                 for item in self._client.get_similar_songs(seed_id, count=count):

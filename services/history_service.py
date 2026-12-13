@@ -1,18 +1,18 @@
 import logging
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Optional
 from models.song import Song
 from models.history import HistoryEntry
 
 class HistoryService:
     """再生履歴の取得およびコンテキスト構築を担当するサービス。"""
 
-    def __init__(self, client, logger: Optional[logging.Logger] = None) -> None:
+    def __init__(self, client, logger: logging.Logger | None = None) -> None:
         self._client = client
         self._logger = logger or logging.getLogger(__name__)
         self.last_fetch_succeeded = False
 
-    def fetch_history(self, size: int = 2000) -> List[HistoryEntry]:
+    def fetch_history(self, size: int = 2000) -> list[HistoryEntry]:
         """APIから生の履歴データを取得します。"""
         try:
             raw = self._client.get_history(size=size)
@@ -27,9 +27,9 @@ class HistoryService:
             self._logger.error("Failed to fetch history: %s", e)
             return []
 
-    def prepare_context(self, history: List[HistoryEntry], all_songs: List[Song], now: datetime) -> Dict[str, int]:
+    def prepare_context(self, history: list[HistoryEntry], all_songs: list[Song], now: datetime) -> dict[str, int]:
         """履歴APIと楽曲メタデータから再生経過日数マップを構築します。"""
-        days_map: Dict[str, int] = {}
+        days_map: dict[str, int] = {}
 
         # A: 履歴APIからの構築
         for h in history:
