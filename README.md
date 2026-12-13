@@ -15,7 +15,8 @@ The application connects to Navidrome through its Subsonic-compatible API. Your 
 - Recommendations informed by per-track play counts, last-played metadata, favorites, and library metadata
 - Mix generation that can also work when listening history is empty
 - Artist, album, and version diversity controls
-- Playlist creation, update, browsing, and cleanup
+- Playlist creation and update through form-encoded POST requests, browsing, and cleanup
+- Optional similar-track API lookup when the server advertises the OpenSubsonic sonicSimilarity extension
 - Library statistics and metadata analysis
 - Blocklist support
 - Server- and user-specific cache and mix-history separation
@@ -126,7 +127,7 @@ Light and Dark Mode are also supported. Language changes are applied within the 
 | API | Subsonic-compatible API |
 | Network | Connectivity to your Navidrome server |
 
-You will need the Navidrome server URL and the username plus password (or a supported Navidrome API key in the password field) for the account whose playback metadata and favorites should inform recommendations.
+You will need the Navidrome server URL and the username plus password for the account whose playback metadata and favorites should inform recommendations. Navidrome API keys are also supported: create one from the user menu under **Players & API keys**, then enter the account username and use the API key in the password field.
 
 **Account selection matters:** use the same Navidrome account you normally use to listen to music. If you use a different account, its listening history and favorites may produce different recommendations.
 
