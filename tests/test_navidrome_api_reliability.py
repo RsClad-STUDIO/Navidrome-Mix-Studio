@@ -104,6 +104,20 @@ class NavidromeApiReliabilityTests(unittest.TestCase):
             "getSonicSimilarTracks",
         )
 
+    def test_similar_song_api_uses_standard_endpoint_without_sonic_extension(self):
+        self.client._request = Mock(side_effect=[
+            {"openSubsonicExtensions": {"extension": [
+                {"name": "formPost", "versions": [1]}
+            ]}},
+            {"similarSongs2": {"song": [{"id": "similar-standard"}]}},
+        ])
+        result = self.client.get_similar_songs("seed-2")
+        self.assertEqual(result, [{"id": "similar-standard"}])
+        self.assertEqual(
+            self.client._request.call_args_list[1].args[0],
+            "getSimilarSongs2",
+        )
+
     def test_similar_song_api_returns_empty_for_invalid_request(self):
         self.client._request = Mock()
         self.assertEqual(self.client.get_similar_songs("", count=20), [])
