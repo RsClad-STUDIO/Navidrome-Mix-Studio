@@ -103,7 +103,7 @@ class NavidromeApiReliabilityTests(unittest.TestCase):
         payload = {"subsonic-response": {
             "status": "ok", "playlist": {"id": "playlist-1"}
         }}
-        with patch("api.navidrome_client.requests.post") as post:
+        with patch.object(self.client._session, "post") as post:
             post.return_value.raise_for_status.return_value = None
             post.return_value.json.return_value = payload
             result = self.client.create_playlist("Daily Mix", ["one", "two"])
@@ -119,7 +119,7 @@ class NavidromeApiReliabilityTests(unittest.TestCase):
 
     def test_playlist_update_uses_post_with_playlist_id(self):
         payload = {"subsonic-response": {"status": "ok"}}
-        with patch("api.navidrome_client.requests.post") as post:
+        with patch.object(self.client._session, "post") as post:
             post.return_value.raise_for_status.return_value = None
             post.return_value.json.return_value = payload
             result = self.client.update_playlist("playlist-9", "Daily Mix", ["one"])
