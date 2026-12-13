@@ -37,6 +37,22 @@ class CandidatePipeline:
                 song.starred = self._favorites_service.is_song_favorite(song.id)
             eligible_songs.append(song)
 
+        # Use sonic similarity only when the server advertises the optional
+        # OpenSubsonic extension. Missing extensions never affect core generation.
+        similarity_lookup = getattr(
+            self._favorites_service, "get_similar_song_ids", None
+        )
+        if (
+            callable(similarity_lookup)
+            and getattr(self._favorites_service, "similarity_lookup_enabled", False) is True
+        ):
+            favorite_seed_ids = [
+                song.id for song in eligible_songs if song.starred and song.id
+            ]
+            similar_ids = similarity_lookup(favorite_seed_ids)
+            for song in eligible_songs:
+                song.similarity_hint = song.id in similar_ids
+
         total_eligible = len(eligible_songs)
         favorite_ratio = (
             sum(1 for song in eligible_songs if song.starred) / total_eligible
