@@ -50,11 +50,12 @@ class HistoryService:
             l_played = getattr(s, "last_played", None) or getattr(s, "lastPlayed", None)
             if l_played:
                 try:
-                    dt = self._make_naive(l_played if isinstance(l_played, datetime) else datetime.fromisoformat(str(l_played).replace('Z', '+00:00')))
+                    dt = self._make_naive(l_played if isinstance(l_played, datetime) else datetime.fromisoformat(str(l_played)))
                     diff = max(0, (now - dt).days)
                     if s.id not in days_map or diff < days_map[s.id]:
                         days_map[s.id] = diff
-                except Exception: continue
+                except (ValueError, TypeError, OverflowError) as exc:
+                    self._logger.debug("Skipping invalid history timestamp: %s", exc)
 
         return days_map
 

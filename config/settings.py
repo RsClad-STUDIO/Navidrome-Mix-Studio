@@ -246,7 +246,7 @@ class Settings:
         for target in cleanup_targets:
             try:
                 self._credential_store.delete_password(target)
-            except Exception as exc:
+            except (RuntimeError, ValueError) as exc:
                 failed.add(target)
                 self._logger.warning("Credential cleanup will be retried for %s: %s", target, exc)
         if failed != cleanup_targets:

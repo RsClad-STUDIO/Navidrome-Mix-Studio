@@ -111,7 +111,7 @@ class FavoritesService:
                     song_id = item.get("id")
                     if song_id:
                         similar_ids.add(str(song_id))
-            except Exception as exc:
+            except (RuntimeError, ValueError, TypeError, AttributeError, KeyError) as exc:
                 self._logger.warning(
                     "Optional similar-track lookup failed for %s: %s",
                     seed_id,
