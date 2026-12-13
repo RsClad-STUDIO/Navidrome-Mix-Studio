@@ -68,13 +68,8 @@ class MixGenerator:
         # Navidrome's supported Subsonic API does not expose a playback-history
         # listing. Use per-track search3 metadata as the authoritative source.
         # An unavailable history endpoint is never interpreted as an empty history.
-        playback_metadata_available = bool(all_songs) and all(
-            getattr(song, "play_count_known", False) for song in all_songs
-        )
-        history_fetch_succeeded = playback_metadata_available
-        history_is_empty = playback_metadata_available and all(
-            song.play_count == 0 and song.last_played is None
-            for song in all_songs
+        history_fetch_succeeded, history_is_empty = (
+            self._playback_metadata_status(all_songs)
         )
 
         adaptive_mode = bool(kwargs.get("adaptive_mode", True))
@@ -159,6 +154,20 @@ class MixGenerator:
         self._logger.info("\n%s", ReportFormatter.format(stats_data))
         self._save_to_history(preset_name, now, final_songs)
         return final_songs
+
+    @staticmethod
+    def _playback_metadata_status(songs: List[Song]) -> tuple[bool, bool]:
+        """Return (available, empty) using complete per-track playCount metadata."""
+        if not songs or not all(
+            getattr(song, "play_count_known", False) for song in songs
+        ):
+            return False, False
+
+        is_empty = all(
+            song.play_count == 0 and song.last_played is None
+            for song in songs
+        )
+        return True, is_empty
 
     def _unique_by_id(self, songs: List[Song]) -> List[Song]:
         seen, unique = set(), []
