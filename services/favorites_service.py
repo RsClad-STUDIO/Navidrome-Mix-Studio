@@ -69,9 +69,7 @@ class FavoritesService:
     @property
     def similarity_lookup_enabled(self) -> bool:
         """Sonic similarity is opt-in by server capability, not a hard dependency."""
-        return callable(getattr(self._client, "get_open_subsonic_extensions", None)) and callable(
-            getattr(self._client, "get_similar_songs", None)
-        )
+        return isinstance(self._client, NavidromeClient)
 
     def get_similar_song_ids(
         self, seed_song_ids: list[str], seed_limit: int = 3, count: int = 20
