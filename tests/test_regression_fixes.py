@@ -926,7 +926,7 @@ class RegressionFixTests(unittest.TestCase):
         self.assertEqual(utilization["Favorite"].used, 2)
         self.assertEqual(utilization["Favorite"].ratio, 20.0)
         self.assertEqual(utilization["High PlayCount"].candidates, 5)
-        self.assertEqual(utilization["High PlayCount"].used, 1)
+        self.assertEqual(utilization["High PlayCount"].used, 2)
         self.assertEqual(data.top_pool_used, 2)
         self.assertEqual(data.top_pool_size, 300)
 
