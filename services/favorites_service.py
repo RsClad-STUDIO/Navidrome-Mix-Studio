@@ -49,10 +49,12 @@ class FavoritesService:
         # A forced refresh falls back to the last valid cache on API failure.
         try:
             starred = self._client.get_starred(raise_on_error=True)
-        except Exception:
+        except (RuntimeError, ValueError, TypeError, AttributeError) as exc:
             if cached:
                 apply_cached_favorites()
-                self._logger.warning("Favorites refresh failed; using cached data.")
+                self._logger.warning(
+                    "Favorites refresh failed; using cached data: %s", exc
+                )
                 return
             # Existing in-memory values remain untouched if no cache is available.
             raise
