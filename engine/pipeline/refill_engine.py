@@ -54,18 +54,20 @@ class RefillEngine:
         forgotten_rejected_album = 0
         forgotten_rejected_artist = 0
 
-        # Shuffle before the stable score sort: scores stay ranked, while ties
-        # no longer inherit the Navidrome API's album/group ordering.
         ranked_scores = list(scored_list)
-        random.shuffle(ranked_scores)
-        if preset_name == "Favorites Mix":
-            # Favorites Mix may have too few previously-played non-favorites.
-            # Keep played tracks ahead of never-played discovery fallbacks.
+        if "Forgotten" in preset_name:
             ranked_scores.sort(
-                key=lambda item: (item.play_count == 0, -item.total_score)
+                key=lambda item: ForgottenStrategy.sort_key(item, days_map)
             )
         else:
-            ranked_scores.sort(key=lambda item: item.total_score, reverse=True)
+            # Shuffle before the stable score sort so ties do not inherit API order.
+            random.shuffle(ranked_scores)
+            if preset_name == "Favorites Mix":
+                ranked_scores.sort(
+                    key=lambda item: (item.play_count == 0, -item.total_score)
+                )
+            else:
+                ranked_scores.sort(key=lambda item: item.total_score, reverse=True)
 
         for music_score in ranked_scores:
             song = music_score.song
@@ -79,7 +81,7 @@ class RefillEngine:
                 source_tag = "discovery"
             elif "Forgotten" in preset_name:
                 forgotten_scanned += 1
-                eligible = ForgottenStrategy.is_eligible(music_score, days_map)
+                eligible = True
                 source_tag = (
                     "forgotten_favorite" if song.starred else "recent"
                 )
