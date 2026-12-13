@@ -84,6 +84,16 @@ class RegressionFixTests(unittest.TestCase):
             (True, False),
         )
 
+        known_by_timestamp = Song(
+            id="known-by-date", title="Known by date", artist="E",
+            play_count=0, play_count_known=False,
+            last_played=datetime(2026, 11, 1),
+        )
+        self.assertEqual(
+            MixGenerator._playback_metadata_status([known_by_timestamp]),
+            (True, False),
+        )
+
         unknown = Song(
             id="unknown", title="Unknown", artist="D",
             play_count=0, play_count_known=False,
