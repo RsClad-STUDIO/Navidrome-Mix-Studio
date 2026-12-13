@@ -71,3 +71,6 @@ class StatisticsData:
     
     final_total: int = 0  # ★これが必要でした
     disc_stats: dict[str, Any] = field(default_factory=dict)
+    # Initial-selection tracks overlapping the Top Pool, counted by song ID.
+    top_pool_used: int = 0
+    top_pool_size: int = 0

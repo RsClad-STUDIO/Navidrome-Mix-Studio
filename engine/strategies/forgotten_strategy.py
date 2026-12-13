@@ -14,7 +14,7 @@ class ForgottenStrategy(BaseStrategy):
     def is_eligible(score: MusicScore, days_map: dict[str, int]) -> bool:
         """Return whether a track meets the Forgotten Favorites age/play rules.
 
-        A missing last-played age is unknown, not evidence that a track is old.
+        A missing last-played age is unknown, not evidence that the track is old.
         For favorites, a known last-played entry itself proves prior playback.
         Non-favorites must additionally meet the configured play-count minimum.
         """

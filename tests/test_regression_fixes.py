@@ -16,10 +16,8 @@ from engine.pipeline.purge_engine import PurgeEngine
 from engine.pipeline.refill_engine import RefillEngine
 from engine.pipeline.rotation_calculator import RotationCalculator
 from engine.reporting.report_formatter import ReportFormatter
-from engine.reporting.statistics_collector import StatisticsCollector
 from engine.scoring.calculator import ScoringCalculator
 from engine.strategies.daily_strategy import DailyStrategy
-from engine.strategies.forgotten_strategy import ForgottenStrategy
 from models.history import HistoryEntry
 from models.music_score import MusicScore
 from models.song import Song
@@ -827,6 +825,8 @@ class RegressionFixTests(unittest.TestCase):
 
 
     def test_forgotten_strategy_requires_known_last_played_age(self):
+        from engine.strategies.forgotten_strategy import ForgottenStrategy
+
         strategy = ForgottenStrategy()
         favorite = Song(
             id="favorite", title="Favorite", artist="A", starred=True,
@@ -835,21 +835,24 @@ class RegressionFixTests(unittest.TestCase):
         played_non_favorite = Song(
             id="played", title="Played", artist="B", play_count=1,
         )
-        unknown_favorite = MusicScore(
+        favorite_score = MusicScore(
             song_id=favorite.id, title=favorite.title, artist=favorite.artist,
             song=favorite, play_count=0,
         )
-        unknown_non_favorite = MusicScore(
+        non_favorite_score = MusicScore(
             song_id=played_non_favorite.id, title=played_non_favorite.title,
             artist=played_non_favorite.artist, song=played_non_favorite,
             play_count=1,
         )
-        self.assertFalse(strategy.is_eligible(unknown_favorite, {}))
-        self.assertFalse(strategy.is_eligible(unknown_non_favorite, {}))
+        self.assertFalse(strategy.is_eligible(favorite_score, {}))
+        self.assertFalse(strategy.is_eligible(non_favorite_score, {}))
 
     def test_forgotten_strategy_enforces_age_boundaries_and_play_count(self):
+        from engine.strategies.forgotten_strategy import ForgottenStrategy
+
         strategy = ForgottenStrategy()
-        def score(song_id, starred=False, play_count=1):
+
+        def make_score(song_id, starred=False, play_count=1):
             song = Song(
                 id=song_id, title=song_id, artist=song_id,
                 starred=starred, play_count=play_count,
@@ -859,9 +862,9 @@ class RegressionFixTests(unittest.TestCase):
                 song=song, play_count=play_count,
             )
 
-        favorite = score("favorite", starred=True, play_count=0)
-        non_favorite = score("non-favorite", play_count=1)
-        never_played = score("never-played", play_count=0)
+        favorite = make_score("favorite", starred=True, play_count=0)
+        non_favorite = make_score("non-favorite", play_count=1)
+        never_played = make_score("never-played", play_count=0)
         self.assertFalse(strategy.is_eligible(favorite, {"favorite": 30}))
         self.assertTrue(strategy.is_eligible(favorite, {"favorite": 31}))
         self.assertFalse(strategy.is_eligible(non_favorite, {"non-favorite": 60}))
@@ -893,6 +896,8 @@ class RegressionFixTests(unittest.TestCase):
         self.assertEqual(refilled, [])
 
     def test_candidate_utilization_uses_matching_top_pool_population(self):
+        from engine.reporting.statistics_collector import StatisticsCollector
+
         songs = []
         scores = []
         for index in range(305):
