@@ -68,7 +68,7 @@ class MixGenerator:
         # Navidrome's supported Subsonic API does not expose a playback-history
         # listing. Use per-track search3 metadata as the authoritative source.
         # An unavailable history endpoint is never interpreted as an empty history.
-        history_fetch_succeeded, history_is_empty = (
+        playback_metadata_available, history_is_empty = (
             self._playback_metadata_status(all_songs)
         )
 
@@ -99,7 +99,7 @@ class MixGenerator:
         context = {
             "days_since_last_play": days_map,
             "history_loaded": len(history),
-            "history_available": history_fetch_succeeded,
+            "history_available": playback_metadata_available,
             "history_empty": history_is_empty,
             "requested_limit": limit,
             "favorite_ratio": favorite_ratio,
