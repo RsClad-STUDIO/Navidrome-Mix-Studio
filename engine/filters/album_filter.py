@@ -1,5 +1,5 @@
 from collections import Counter
-from typing import List, Optional
+
 from models.song import Song
 from utils.title_normalizer import TitleNormalizer
 
@@ -12,7 +12,7 @@ class AlbumFilter:
         level: str = "Normal",
         filter_versions: bool = True,
         target_size: int = 25,
-        available_album_count: Optional[int] = None,
+        available_album_count: int | None = None,
     ) -> None:
         # Keep the established 25-track behavior, but scale the cap with the requested mix size.
         ratio = 0.32 if level == "Low" else (0.12 if level == "High" else 0.24)
@@ -21,7 +21,7 @@ class AlbumFilter:
         self.filter_versions = filter_versions
         self.available_album_count = available_album_count
 
-    def apply(self, songs: List[Song]) -> List[Song]:
+    def apply(self, songs: list[Song]) -> list[Song]:
         # Base the fallback on the complete available pool, not the current
         # trial list. Otherwise adding a second album could suddenly invalidate
         # already-selected tracks from the first album during refill.
@@ -43,7 +43,9 @@ class AlbumFilter:
             norm_title = None
             if self.filter_versions:
                 norm_title = TitleNormalizer.normalize(s.title)
-                if norm_title in seen_titles:
+                artist_key = TitleNormalizer.normalize(s.artist) or (s.artist_id or "")
+                duplicate_key = (artist_key, norm_title)
+                if duplicate_key in seen_titles:
                     continue
 
             album_key = s.album or "Unknown Album"
@@ -53,7 +55,7 @@ class AlbumFilter:
             # A candidate rejected by the album cap must not reserve its title;
             # a later copy from another album may still be eligible.
             if norm_title is not None:
-                seen_titles.add(norm_title)
+                seen_titles.add(duplicate_key)
 
             selected.append(s)
             album_counts[album_key] += 1

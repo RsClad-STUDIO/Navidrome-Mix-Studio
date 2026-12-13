@@ -1,5 +1,6 @@
 from models.song import Song
 
+
 class BaseScore:
     """スコア計算コンポーネントの基底クラス"""
     def calculate(self, song: Song, **kwargs) -> float:

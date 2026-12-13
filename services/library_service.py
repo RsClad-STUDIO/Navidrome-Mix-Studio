@@ -1,7 +1,6 @@
 """ライブラリ（楽曲、アーティスト、アルバム）の取得・キャッシュ管理サービス。"""
 
 import logging
-from typing import List, Optional
 
 from api.navidrome_client import NavidromeClient
 from models.album import Album
@@ -13,7 +12,7 @@ class LibraryService:
     """楽曲ライブラリ情報を統括するサービス。"""
 
     def __init__(
-        self, client: NavidromeClient, logger: Optional[logging.Logger] = None
+        self, client: NavidromeClient, logger: logging.Logger | None = None
     ) -> None:
         """LibraryServiceを初期化します。
 
@@ -24,38 +23,39 @@ class LibraryService:
         self._client = client
         self._logger = logger or logging.getLogger(__name__)
 
-    def fetch_artists(self) -> List[Artist]:
+    def fetch_artists(self) -> list[Artist]:
         """全アーティスト一覧を取得し、モデルのリストとして返します。
 
         Returns:
-            List[Artist]: アーティストのリスト
+            list[Artist]: アーティストのリスト
         """
         try:
             raw_artists = self._client.get_artists()
             return [Artist.from_dict(a) for a in raw_artists]
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self._logger.error(f"Failed to fetch artists: {e}")
             return []
 
-    def fetch_albums(self, size: int = 500) -> List[Album]:
+    def fetch_albums(self, size: int | None = None) -> list[Album]:
         """アルバム一覧を取得し、モデルのリストとして返します。
 
         Args:
-            size (int): 取得件数
+            size (Optional[int]): 取得上限。Noneの場合はページングして全件取得します。
 
         Returns:
-            List[Album]: アルバムのリスト
+            list[Album]: アルバムのリスト
         """
         try:
             raw_albums = self._client.get_albums(size=size)
             return [Album.from_dict(a) for a in raw_albums]
         except Exception as e:
-            self._logger.error(f"Failed to fetch albums: {e}")
-            return []
+            self._logger.error("Failed to fetch complete album list: %s", e)
+            # 取得失敗を空ライブラリとして扱わないよう呼び出し元へ伝播する。
+            raise
 
     def fetch_songs(
-        self, query: str = "", size: Optional[int] = None
-    ) -> List[Song]:
+        self, query: str = "", size: int | None = None
+    ) -> list[Song]:
         """楽曲一覧を取得する。size未指定時はページングして全曲を取得する。"""
         try:
             raw_songs = self._client.get_songs(query=query, size=size)

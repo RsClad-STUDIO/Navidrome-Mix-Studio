@@ -1,11 +1,11 @@
-import logging
-from typing import Dict, Any
+from typing import Any
+
 
 class ReportBuilder:
     """Phase 12.6: 統計の正確性と分析性を重視したレポートフォーマッタ"""
 
     @staticmethod
-    def build_report(stats: Dict[str, Any]) -> str:
+    def build_report(stats: dict[str, Any]) -> str:
         preset = stats.get("preset", "Unknown Mix")
         limit = stats.get("limit", 25)
         
@@ -66,7 +66,7 @@ class ReportBuilder:
             report.append(f"{label:<20} : {cand:>4} / {used:<3} ({util:>5.1f}%)")
         
         # Pool Efficiency
-        eff = (strat_init / 300 * 100) if 300 > 0 else 0
+        eff = strat_init / 300 * 100
         report.append(f"{'Top300 Used':<20} : {strat_init:>3} songs ({eff:>5.1f}%)")
         report.append("")
 

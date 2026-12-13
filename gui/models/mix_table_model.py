@@ -1,12 +1,17 @@
 """Phase 13.2: MixTableModel - Consistent Reason Mapping & Hardcode-Free."""
 
-from typing import Any, List, Optional, Dict
+from typing import Any, ClassVar
+
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
-from services.translation import tr, TKey, TranslationManager
+
 from models.song import Song
+from services.translation import TKey, TranslationManager, tr
+
+_INVALID_MODEL_INDEX = QModelIndex()
+
 
 class MixTableModel(QAbstractTableModel):
-    REASON_MAP = {
+    REASON_MAP: ClassVar[dict[str, TKey]] = {
         "favorite": TKey.STRAT_METHOD_FAVORITE, "star": TKey.STRAT_METHOD_FAVORITE,
         "recent": TKey.STRAT_METHOD_RECENT, "recently_played": TKey.STRAT_METHOD_RECENT,
         "discovery": TKey.STRAT_METHOD_DISCOVERY, "random_discovery": TKey.STRAT_METHOD_DISCOVERY,
@@ -15,11 +20,11 @@ class MixTableModel(QAbstractTableModel):
         "random": TKey.STRAT_METHOD_RANDOM, "refill": TKey.STRAT_METHOD_REFILL, "rotation": TKey.STRAT_METHOD_ROTATION,
     }
 
-    def __init__(self, songs: Optional[List[Song]] = None) -> None:
+    def __init__(self, songs: list[Song] | None = None) -> None:
         super().__init__()
-        self._songs: List[Song] = songs or []
+        self._songs: list[Song] = songs or []
         self._debug_mode: bool = False
-        self._scored_dict: Dict[str, Any] = {}
+        self._scored_dict: dict[str, Any] = {}
         TranslationManager.instance().language_changed.connect(self._on_lang_changed)
 
     def _on_lang_changed(self):
@@ -31,14 +36,14 @@ class MixTableModel(QAbstractTableModel):
 
     def set_recommendation_result(self, result) -> None: self._rec_result = result
 
-    def set_scored_list(self, scored_list: List[Any]) -> None:
+    def set_scored_list(self, scored_list: list[Any]) -> None:
         self._scored_dict = {score.song.id: score for score in scored_list}
         self.layoutChanged.emit()
 
-    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
+    def rowCount(self, parent: QModelIndex = _INVALID_MODEL_INDEX) -> int:
         return len(self._songs) if not parent.isValid() else 0
 
-    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
+    def columnCount(self, parent: QModelIndex = _INVALID_MODEL_INDEX) -> int:
         return 7 if self._debug_mode else 6
 
     def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
@@ -76,5 +81,5 @@ class MixTableModel(QAbstractTableModel):
             return tr(h[section]) if isinstance(h[section], TKey) else h[section]
         return None
 
-    def set_songs(self, songs: List[Song]) -> None:
+    def set_songs(self, songs: list[Song]) -> None:
         self.beginResetModel(); self._songs = list(songs); self.endResetModel()

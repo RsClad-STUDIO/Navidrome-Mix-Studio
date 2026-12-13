@@ -3,9 +3,11 @@
 import logging
 import threading
 from datetime import datetime
-from typing import Optional
+from typing import ClassVar
 
 from PySide6.QtCore import QThread, Signal
+
+from engine.factory.strategy_factory import StrategyFactory
 from services.mix_service import MixService
 
 
@@ -25,7 +27,7 @@ class SchedulerWorker(QThread):
         default_count: int = 50,
         auto_overwrite: bool = True,
         run_on_startup: bool = True,
-        logger: Optional[logging.Logger] = None,
+        logger: logging.Logger | None = None,
     ) -> None:
         super().__init__()
         self._mix_service = mix_service
@@ -38,7 +40,7 @@ class SchedulerWorker(QThread):
         self._run_on_startup = bool(run_on_startup)
         self._logger = logger or logging.getLogger(__name__)
         self._stop_event = threading.Event()
-        self._last_executed_day: Optional[str] = None
+        self._last_executed_day: str | None = None
 
     def stop(self) -> None:
         """待機中のスレッドを速やかに停止します。"""
@@ -123,14 +125,11 @@ class SchedulerWorker(QThread):
 class SchedulerService:
     """自動Mix生成スケジューラーの管理を行うサービス。"""
 
-    SUPPORTED_MODES = {"daily", "interval", "startup"}
-    SUPPORTED_PRESETS = {
-        "Daily Mix",
-        "Favorites Mix",
-        "Discovery Mix",
-        "Forgotten Favorites",
-    }
-    PRESET_ALIASES = {
+    SUPPORTED_MODES: ClassVar[set[str]] = {"daily", "interval", "startup"}
+    SUPPORTED_PRESETS: ClassVar[frozenset[str]] = frozenset(
+        StrategyFactory.PRESET_NAMES
+    )
+    PRESET_ALIASES: ClassVar[dict[str, str]] = {
         "Recent": "Favorites Mix",
         "Favorite": "Favorites Mix",
         "Favorites": "Favorites Mix",
@@ -140,11 +139,11 @@ class SchedulerService:
     }
 
     def __init__(
-        self, mix_service: MixService, logger: Optional[logging.Logger] = None
+        self, mix_service: MixService, logger: logging.Logger | None = None
     ) -> None:
         self._mix_service = mix_service
         self._logger = logger or logging.getLogger(__name__)
-        self._worker: Optional[SchedulerWorker] = None
+        self._worker: SchedulerWorker | None = None
 
     def start(
         self,
@@ -158,7 +157,7 @@ class SchedulerService:
     ) -> None:
         """設定に従ってスケジューラーを起動します。"""
         if mode not in self.SUPPORTED_MODES:
-            raise ValueError("Unsupported scheduler mode: %s" % mode)
+            raise ValueError(f"Unsupported scheduler mode: {mode}")
 
         self.stop()
 

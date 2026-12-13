@@ -1,16 +1,29 @@
 """プレイリストの一覧表示・詳細確認・管理を行う画面。"""
 
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, List, Optional
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGroupBox, QTableWidget, 
-    QTableWidgetItem, QHeaderView, QLineEdit, QPushButton, 
-    QLabel, QSplitter, QMessageBox, QSpinBox, QSizePolicy
-)
+from typing import TYPE_CHECKING
+
 from PySide6.QtCore import Qt
-from services.translation import tr, TKey, TranslationManager
+from PySide6.QtWidgets import (
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSizePolicy,
+    QSpinBox,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
 from models.playlist import Playlist
 from models.song import Song
+from services.translation import TKey, TranslationManager, tr
 
 if TYPE_CHECKING:
     from core.context import AppContext
@@ -19,8 +32,8 @@ class PlaylistManagerPage(QWidget):
     def __init__(self, context: "AppContext") -> None:
         super().__init__()
         self._context = context
-        self._all_playlists: List[Playlist] = []
-        self._current_songs: List[Song] = []
+        self._all_playlists: list[Playlist] = []
+        self._current_songs: list[Song] = []
         
         self._init_ui()
         TranslationManager.instance().language_changed.connect(self.retranslate_ui)
@@ -176,7 +189,7 @@ class PlaylistManagerPage(QWidget):
         finally:
             self.unsetCursor()
 
-    def _update_info_display(self, playlist: Optional[Playlist] = None) -> None:
+    def _update_info_display(self, playlist: Playlist | None = None) -> None:
         if not playlist:
             self.lbl_info_name.setText(tr(TKey.PLAYLIST_MGR_LABEL_NAME))
             self.lbl_info_count.setText(tr(TKey.PLAYLIST_MGR_LABEL_COUNT)); return
@@ -199,9 +212,18 @@ class PlaylistManagerPage(QWidget):
         selected = self.table_playlists.selectedItems()
         if not selected: return
         playlist: Playlist = selected[0].data(Qt.ItemDataRole.UserRole)
-        if QMessageBox.question(self, tr(TKey.DIALOG_DELETE_PLAYLIST_TITLE), tr(TKey.DIALOG_DELETE_PLAYLIST_MSG, name=playlist.name), QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes:
-            if self._context.playlist_service.delete_playlist(playlist.id):
-                self.refresh_playlists(); self._clear_details()
+        if (
+            QMessageBox.question(
+                self,
+                tr(TKey.DIALOG_DELETE_PLAYLIST_TITLE),
+                tr(TKey.DIALOG_DELETE_PLAYLIST_MSG, name=playlist.name),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            == QMessageBox.StandardButton.Yes
+            and self._context.playlist_service.delete_playlist(playlist.id)
+        ):
+            self.refresh_playlists()
+            self._clear_details()
 
     def _on_cleanup_clicked(self) -> None:
         cutoff = datetime.now() - timedelta(days=self.spin_cleanup_days.value())
@@ -214,7 +236,7 @@ class PlaylistManagerPage(QWidget):
                     playlist_date = raw_date
                 elif isinstance(raw_date, str) and raw_date:
                     playlist_date = datetime.fromisoformat(
-                        raw_date.replace("Z", "+00:00")
+                        raw_date
                     )
                 else:
                     continue

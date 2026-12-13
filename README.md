@@ -12,10 +12,11 @@ The application connects to Navidrome through its Subsonic-compatible API. Your 
 
 - Four recommendation-based mix types
 - Full-library retrieval with paginated API requests
-- Recommendations informed by listening history, favorites, and library metadata
+- Recommendations informed by per-track play counts, last-played metadata, favorites, and library metadata
 - Mix generation that can also work when listening history is empty
 - Artist, album, and version diversity controls
-- Playlist creation, update, browsing, and cleanup
+- Playlist creation and update through form-encoded POST requests, browsing, and cleanup
+- Optional similar-track API lookup when the server advertises the OpenSubsonic sonicSimilarity extension
 - Library statistics and metadata analysis
 - Blocklist support
 - Server- and user-specific cache and mix-history separation
@@ -64,7 +65,7 @@ Mixes are generated using information available from your Navidrome account, inc
 - Track, artist, and album metadata
 - Last-played information where available
 
-An empty listening history is treated differently from a failed history request. This allows the generator to handle accounts with no recorded plays without interpreting an API failure as a valid empty history.
+Navidrome's supported Subsonic API does not provide a playback-history listing endpoint. Mix Studio therefore uses each track's playCount and played metadata from search3. Missing playback metadata is treated as unknown, not as an empty history; a confirmed zero-play library can still use the unplayed-track fallback.
 
 ### Full Library Retrieval
 
@@ -126,7 +127,7 @@ Light and Dark Mode are also supported. Language changes are applied within the 
 | API | Subsonic-compatible API |
 | Network | Connectivity to your Navidrome server |
 
-You will need the Navidrome server URL, username, and password for the account whose listening history and favorites should inform recommendations.
+You will need the Navidrome server URL and the username plus password for the account whose playback metadata and favorites should inform recommendations. Navidrome API keys are also supported: create one from the user menu under **Players & API keys**, then enter the account username and use the API key in the password field.
 
 **Account selection matters:** use the same Navidrome account you normally use to listen to music. If you use a different account, its listening history and favorites may produce different recommendations.
 
@@ -179,27 +180,25 @@ The dependencies are listed in `requirements.txt`.
 
 ### 1. Configure Navidrome
 
-Open **Settings** and enter:
+Open **Settings**, create or select a server profile, and enter:
 
 - Server URL
 - Username
 - Password
 
-Save the settings.
+Save the settings. When a configured primary or secondary profile connects successfully, the application switches to it immediately; restarting the application is not required.
 
-### 2. Connect
+Passwords are stored in the current Windows user's **Credential Manager**. The JSON settings file stores only an application-scoped credential reference, not the password. Existing plaintext profile passwords are migrated to Credential Manager when the settings are loaded. If the credential is unavailable (for example, after moving `config.json` to another Windows account or PC), the application asks you to re-enter the password; unrelated settings can still be saved. A failed connection test also does not discard other settings, and the current live connection remains active until a profile connects successfully.
 
-Use the connection control to connect to your Navidrome server. Once connected, the application can retrieve the library and account data needed for Mix generation.
-
-### 3. Load and Analyze Your Library
+### 2. Load and Analyze Your Library
 
 The application retrieves tracks and supporting information such as favorites and listening history. The analysis is used by the recommendation engine.
 
-### 4. Generate a Mix
+### 3. Generate a Mix
 
 Choose one of the four Mix types, adjust the desired track count and available filters, then select **Generate**.
 
-### 5. Review and Save
+### 4. Review and Save
 
 Review the generated tracks and save the Mix to Navidrome. The resulting playlist is available to other clients connected to the same Navidrome server.
 
@@ -212,16 +211,17 @@ Review the generated tracks and save the Mix to Navidrome. The resulting playlis
 - Cache and Mix-history data are scoped to the server and user context.
 - Automatic generation requires the application and its scheduler to be running at the configured time.
 - Keep your Navidrome server URL and credentials private. Do not publish configuration files containing credentials.
+- For larger libraries, album listing and full-library track retrieval use paginated requests. Playlist writes use form-encoded POST requests to avoid placing long song-ID lists in URLs.
 
 ---
 
 ## Testing and Project Status
 
-The current development branch has passed its automated Python test workflow:
+The automated Python test workflow runs in GitHub Actions. Check the latest workflow run for the current branch's result and test count:
 
 - Python 3.11
 - Python syntax compilation
-- **56 automated tests passed**
+- Automated test suite
 
 Core integration behavior has also been checked against a live Navidrome instance with a library of **6,029 tracks**:
 
@@ -232,7 +232,7 @@ Core integration behavior has also been checked against a live Navidrome instanc
 5. Mix generation with no play-count history (the previously observed unexpected six-track result)
 6. Prevention of duplicate playlist creation
 
-All six integration checks passed in that test environment. Results may vary with different Navidrome versions, server configurations, accounts, and libraries.
+All six integration checks passed in that test environment. These checks predate the expanded API and recommendation-pipeline changes in the current PR and must be rerun before those changes are considered live-validated. Results may vary with different Navidrome versions, server configurations, accounts, and libraries.
 
 The project continues to receive maintenance and reliability improvements. A successful test run does not guarantee that every optional feature or environment has been exhaustively tested.
 

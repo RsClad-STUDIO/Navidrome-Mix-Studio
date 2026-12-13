@@ -1,21 +1,26 @@
 import math
 from collections import Counter
-from typing import List, Dict, Any
-from models.song import Song
-from models.music_score import MusicScore
-from models.statistics_data import (
-    StatisticsData, UtilizationRow, RotationStats, 
-    ScoreStats, DiversityStats
-)
+
 from engine.pipeline.rotation_calculator import RotationCalculator
+from engine.strategies.strategy_config import DailyMixConfig
+from models.music_score import MusicScore
+from models.song import Song
+from models.statistics_data import (
+    DiversityStats,
+    RotationStats,
+    ScoreStats,
+    StatisticsData,
+    UtilizationRow,
+)
+
 
 class StatisticsCollector:
     """各工程の確定情報を集約し、不整合のない StatisticsData を生成。"""
 
-    def collect(self, preset_name: str, limit: int, all_songs: List[Song], clean_pool: List[Song],
-                scored_list: List[MusicScore], final_songs: List[Song], filtered_songs: List[Song],
-                refill_songs: List[Song], days_map: Dict[str, int], rotation_history: Dict[str, int],
-                gen_time_ms: int, context: Dict) -> StatisticsData:
+    def collect(self, preset_name: str, limit: int, all_songs: list[Song], clean_pool: list[Song],
+                scored_list: list[MusicScore], final_songs: list[Song], filtered_songs: list[Song],
+                refill_songs: list[Song], days_map: dict[str, int], rotation_history: dict[str, int],
+                gen_time_ms: int, context: dict) -> StatisticsData:
         """
         選曲プロセスの各段階（Strategy/Filter/Refill）からデータを収集。
         Utilization は filtered_songs (戦略による初期選出) のみに基づいて計算されます。
@@ -31,25 +36,69 @@ class StatisticsCollector:
         # refill_counts: 補充された曲の内訳
         refill_counts = Counter(getattr(s, "selection_source", "discovery") for s in refill_songs)
         
-        # 統計用プールの定義 (Top 300)
+        # Candidate and adopted counts must use the same Top 300 population.
         top_pool = scored_list[:300]
-        final_scores = sorted([ms.total_score for ms in scored_list if ms.song in final_songs], reverse=True)
+        initial_ids = {song.id for song in filtered_songs}
+        top_pool_ids = {score.song_id for score in top_pool}
+        selected_albums = {song.album for song in filtered_songs}
+        selected_artists = {song.artist for song in filtered_songs}
+        core_pool_size = max(1, int(limit * DailyMixConfig.CORE_POOL_RATIO))
+        core_pool = [
+            score for score in scored_list
+            if score.song.starred
+            or (
+                score.song_id in days_map
+                and days_map[score.song_id] <= DailyMixConfig.RECENT_DAYS_THRESHOLD
+            )
+        ][:core_pool_size]
+        core_artists = {score.artist for score in core_pool}
+        core_albums = {score.album for score in core_pool}
+        final_ids = {song.id for song in final_songs}
+        final_scores = sorted(
+            [ms.total_score for ms in scored_list if ms.song_id in final_ids],
+            reverse=True,
+        )
 
-        # 2. 利用率 (Utilization) の計算
-        # 補充曲を含めず、戦略による初期選出分だけを利用率の分子にする。
-        def make_util(label, cand_count, used_count):
-            # 候補数を超えて採用することは理論上ないため、安全のために min をとる
-            actual_used = min(used_count, cand_count)
-            ratio = (actual_used / cand_count * 100) if cand_count > 0 else 0.0
-            return UtilizationRow(label, cand_count, actual_used, ratio)
+        def make_util(label, predicate):
+            candidates = sum(1 for score in top_pool if predicate(score))
+            used = sum(
+                1 for score in top_pool
+                if score.song_id in initial_ids and predicate(score)
+            )
+            ratio = used / candidates * 100 if candidates else 0.0
+            return UtilizationRow(label, candidates, used, ratio)
 
         util_list = [
-            make_util("Favorite", len([ms for ms in top_pool if ms.song.starred]), strat_counts["favorite"]),
-            make_util("Recent", len([ms for ms in top_pool if ms.song_id in days_map and days_map[ms.song_id] <= 14]), strat_counts["recent"]),
-            make_util("High PlayCount", len([ms for ms in top_pool if ms.play_count >= 50]), strat_counts["play_count"]),
-            make_util("Album Candidates", len([ms for ms in top_pool if ms.album in {s.album for s in filtered_songs}]), strat_counts.get("similarity_album", 0)),
-            make_util("Artist Candidates", len([ms for ms in top_pool if ms.artist in {s.artist for s in filtered_songs}]), strat_counts.get("similarity", 0) + strat_counts.get("similarity_artist", 0))
+            make_util("Favorite", lambda score: score.song.starred),
+            make_util(
+                "Recent",
+                lambda score: (
+                    not score.song.starred
+                    and score.song_id in days_map
+                    and days_map[score.song_id] <= DailyMixConfig.RECENT_DAYS_THRESHOLD
+                ),
+            ),
+            make_util(
+                "Past",
+                lambda score: (
+                    not score.song.starred
+                    and score.play_count >= DailyMixConfig.PAST_PLAY_COUNT_MIN
+                    and score.song_id in days_map
+                    and days_map[score.song_id] > DailyMixConfig.PAST_DAYS_THRESHOLD
+                    and score.artist not in core_artists
+                    and score.album not in core_albums
+                ),
+            ),
+            make_util(
+                "Album Candidates",
+                lambda score: score.album in selected_albums,
+            ),
+            make_util(
+                "Artist Candidates",
+                lambda score: score.artist in selected_artists,
+            ),
         ]
+        top_pool_used = len(initial_ids.intersection(top_pool_ids))
 
         # 3. Confidence 計算 (不確実性による減点方式)
         refill_total = len(refill_songs)
@@ -77,10 +126,11 @@ class StatisticsCollector:
         med_s = final_scores[len(final_scores)//2] if final_scores else 0
         std_s = math.sqrt(sum((x - avg_s)**2 for x in final_scores)/len(final_scores)) if final_scores else 0
         
-        lib_art = len(set(s.artist for s in all_songs)) or 1
-        lib_alb = len(set(s.album for s in all_songs)) or 1
-        mix_art = len(set(s.artist for s in final_songs))
-        mix_alb = len(set(s.album for s in final_songs))
+        # Only post-purge candidates can contribute to the generated Mix.
+        lib_art = len({s.artist for s in clean_pool})
+        lib_alb = len({s.album for s in clean_pool})
+        mix_art = len({s.artist for s in final_songs})
+        mix_alb = len({s.album for s in final_songs})
         # Measure diversity against the maximum possible unique entities in this Mix,
         # not against the entire library (which unfairly penalizes large libraries).
         max_mix_artists = min(len(final_songs), lib_art)
@@ -113,5 +163,7 @@ class StatisticsCollector:
             refill_sources=dict(refill_counts),
             strat_composition=dict(strat_counts),
             final_composition=dict(final_counts),
-            disc_stats=context.get("disc_stats", {})
+            disc_stats=context.get("disc_stats", {}),
+            top_pool_used=top_pool_used,
+            top_pool_size=len(top_pool),
         )

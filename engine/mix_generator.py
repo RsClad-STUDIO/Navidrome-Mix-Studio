@@ -2,15 +2,15 @@ import logging
 import random
 import time
 from datetime import datetime
-from typing import List
 
-from models.song import Song
+from engine.factory.strategy_factory import StrategyFactory
+from engine.filters.diversity_engine import DiversityEngine
 from engine.pipeline.candidate_pipeline import CandidatePipeline
 from engine.pipeline.refill_engine import RefillEngine
-from engine.reporting.statistics_collector import StatisticsCollector
+from engine.strategies.strategy_config import DailyMixConfig
 from engine.reporting.report_formatter import ReportFormatter
-from engine.filters.diversity_engine import DiversityEngine
-from engine.factory.strategy_factory import StrategyFactory
+from engine.reporting.statistics_collector import StatisticsCollector
+from models.song import Song
 from services.mix_history_service import MixHistoryService
 
 
@@ -22,6 +22,7 @@ class MixGenerator:
         self._library_service = kwargs.get("library_service")
         self._history_service = kwargs.get("history_service")
         self._favorites_service = kwargs.get("favorites_service")
+        self._preset_service = kwargs.get("preset_service")
         self._blacklist_service = kwargs.get("blacklist_service")
         self._mix_history_service = kwargs.get("mix_history_service") or MixHistoryService()
         self._pipeline = CandidatePipeline(
@@ -34,17 +35,13 @@ class MixGenerator:
         self._last_scored_list = []
         self._last_history_duplicate = False
 
-    def generate_mix(self, preset_name: str, limit: int = 25, **kwargs) -> List[Song]:
+    def generate_mix(self, preset_name: str, limit: int | None = None, **kwargs) -> list[Song]:
         start_time = time.perf_counter()
+        strategy = self._strategy_factory.create(preset_name)
+        limit, filter_config = self._resolve_preset_config(
+            preset_name, limit, kwargs
+        )
         now = datetime.now()
-
-        filter_config = {
-            "suppress_instrumental": kwargs.get("suppress_instrumental", True),
-            "suppress_live": kwargs.get("suppress_live", False),
-            "suppress_remix": kwargs.get("suppress_remix", False),
-            "suppress_demo": kwargs.get("suppress_demo", False),
-            "suppress_acoustic": kwargs.get("suppress_acoustic", False),
-        }
 
         if self._favorites_service:
             self._favorites_service.sync_favorites()
@@ -65,10 +62,12 @@ class MixGenerator:
 
         history = self._history_service.fetch_history(size=2000)
         days_map = self._history_service.prepare_context(history, all_songs, now)
-        history_fetch_succeeded = bool(
-            getattr(self._history_service, "last_fetch_succeeded", False)
+        # Navidrome's supported Subsonic API does not expose a playback-history
+        # listing. Use per-track search3 metadata as the authoritative source.
+        # An unavailable history endpoint is never interpreted as an empty history.
+        playback_metadata_available, history_is_empty = (
+            self._playback_metadata_status(all_songs)
         )
-        history_is_empty = history_fetch_succeeded and not history
 
         adaptive_mode = bool(kwargs.get("adaptive_mode", True))
         clean_pool, scored_list, rotation_history = self._pipeline.execute(
@@ -80,27 +79,10 @@ class MixGenerator:
             adaptive_mode=adaptive_mode,
         )
 
-        # 検索欄が空なら従来どおり全候補を使用します。
-        # 入力がある場合は曲名・アーティスト名・アルバム名の部分一致で候補を限定します。
+        # search3の結果を検索結果の正本として扱う。
+        # Navidrome独自の単語先頭一致・多言語検索をローカル部分一致で
+        # 再判定すると、APIが返した正当な候補を誤って除外するため再フィルターしない。
         query = " ".join(raw_query.casefold().split())
-        if query:
-            def matches_query(song: Song) -> bool:
-                searchable = " ".join(
-                    str(value or "")
-                    for value in (song.title, song.artist, song.album)
-                ).casefold()
-                return query in searchable
-
-            clean_pool = [song for song in clean_pool if matches_query(song)]
-            matching_ids = {song.id for song in clean_pool}
-            scored_list = [
-                music_score for music_score in scored_list
-                if music_score.song_id in matching_ids
-            ]
-            self._logger.info(
-                "Search filter applied: query=%r, candidates=%s",
-                query, len(clean_pool)
-            )
 
         library_count = len(clean_pool)
         favorite_ratio = (
@@ -114,7 +96,7 @@ class MixGenerator:
         context = {
             "days_since_last_play": days_map,
             "history_loaded": len(history),
-            "history_available": history_fetch_succeeded,
+            "history_available": playback_metadata_available,
             "history_empty": history_is_empty,
             "requested_limit": limit,
             "favorite_ratio": favorite_ratio,
@@ -123,10 +105,22 @@ class MixGenerator:
             "query": query,
             **filter_config,
         }
-        strategy = self._strategy_factory.create(preset_name)
         raw_candidates = strategy.generate(
             scored_list, days_map, limit * 2, clean_pool, context
         )
+        if "Forgotten" in preset_name:
+            diagnostics = context.get("forgotten_diagnostics", {})
+            self._logger.info(
+                "Forgotten candidates: tracks=%d known_last_played=%d "
+                "unknown_last_played=%d unknown_date_played=%d "
+                "unknown_date_unplayed=%d unknown_playback_metadata=%d",
+                diagnostics.get("scored_tracks", len(scored_list)),
+                diagnostics.get("known_last_played", 0),
+                diagnostics.get("unknown_last_played", 0),
+                diagnostics.get("unknown_date_played", 0),
+                diagnostics.get("unknown_date_unplayed", 0),
+                diagnostics.get("unknown_playback_metadata", 0),
+            )
 
         available_album_count = len({
             song.album or "Unknown Album" for song in clean_pool
@@ -144,7 +138,20 @@ class MixGenerator:
         unique_candidates = self._unique_by_id(raw_candidates)
         all_filtered = div_engine.apply(unique_candidates)
 
-        strat_songs = all_filtered[:limit]
+        strat_songs = (
+            self._select_daily_candidates(all_filtered, limit)
+            if "Daily" in preset_name
+            else all_filtered[:limit]
+        )
+        if "Forgotten" in preset_name:
+            self._logger.info(
+                "Forgotten selection stages: raw=%d unique=%d "
+                "after_diversity=%d initial=%d",
+                len(raw_candidates),
+                len(unique_candidates),
+                len(all_filtered),
+                len(strat_songs),
+            )
         final_songs, refill_songs = self._refill_engine.refill(
             strat_songs,
             scored_list,
@@ -170,7 +177,111 @@ class MixGenerator:
         self._save_to_history(preset_name, now, final_songs)
         return final_songs
 
-    def _unique_by_id(self, songs: List[Song]) -> List[Song]:
+    def _resolve_preset_config(
+        self,
+        preset_name: str,
+        requested_limit: int | None,
+        options: dict,
+    ) -> tuple[int, dict]:
+        """Resolve saved preset defaults while preserving explicit call options."""
+        preset = (
+            self._preset_service.get(preset_name)
+            if self._preset_service is not None else None
+        )
+        limit = requested_limit
+        if limit is None:
+            limit = getattr(preset, "limit", 25)
+        limit = max(0, int(limit))
+
+        def preset_value(attribute: str, default):
+            return getattr(preset, attribute, default)
+
+        filter_config = {
+            "suppress_instrumental": options.get(
+                "suppress_instrumental",
+                preset_value("suppress_instrumental", True),
+            ),
+            "suppress_live": options.get(
+                "suppress_live", preset_value("suppress_live", False)
+            ),
+            "suppress_remix": options.get(
+                "suppress_remix", preset_value("suppress_remix", False)
+            ),
+            "suppress_demo": options.get(
+                "suppress_demo", preset_value("suppress_demo", False)
+            ),
+            "suppress_acoustic": options.get(
+                "suppress_acoustic", preset_value("suppress_acoustic", False)
+            ),
+            "album_level": options.get(
+                "album_level", preset_value("album_diversity", "Normal")
+            ),
+            "artist_level": options.get(
+                "artist_level", preset_value("artist_diversity", "Normal")
+            ),
+        }
+        return limit, filter_config
+
+    @staticmethod
+    def _playback_metadata_status(songs: list[Song]) -> tuple[bool, bool]:
+        """Return (available, empty) using complete per-track playback metadata coverage."""
+        if not songs or not all(
+            getattr(song, "play_count_known", False)
+            or song.last_played is not None
+            for song in songs
+        ):
+            return False, False
+
+        is_empty = all(
+            getattr(song, "play_count_known", False)
+            and song.play_count == 0
+            and song.last_played is None
+            for song in songs
+        )
+        return True, is_empty
+
+    @staticmethod
+    def _select_daily_candidates(candidates: list[Song], limit: int) -> list[Song]:
+        """Apply Daily Mix slot caps after diversity filtering, then use fallbacks."""
+        if limit <= 0:
+            return []
+
+        favorite = int(limit * DailyMixConfig.RATIO_FAVORITE)
+        recent = int(limit * DailyMixConfig.RATIO_RECENT)
+        boost = int(limit * DailyMixConfig.RATIO_BOOST)
+        past = int(limit * DailyMixConfig.RATIO_PAST)
+        quotas = {
+            "favorite": favorite,
+            "recent": recent,
+            "boost": boost,
+            "play_count": past,
+            "discovery": max(0, limit - favorite - recent - boost - past),
+        }
+        bucket_for_source = {
+            "favorite": "favorite",
+            "recent": "recent",
+            "similarity_album": "boost",
+            "similarity_artist": "boost",
+            "play_count": "play_count",
+            "discovery": "discovery",
+        }
+
+        selected = []
+        overflow = []
+        counts = {key: 0 for key in quotas}
+        for song in candidates:
+            bucket = bucket_for_source.get(getattr(song, "selection_source", None))
+            if bucket is None or counts[bucket] >= quotas[bucket]:
+                overflow.append(song)
+                continue
+            selected.append(song)
+            counts[bucket] += 1
+
+        if len(selected) < limit:
+            selected.extend(overflow[:limit - len(selected)])
+        return selected[:limit]
+
+    def _unique_by_id(self, songs: list[Song]) -> list[Song]:
         seen, unique = set(), []
         for song in songs:
             if song.id not in seen:
@@ -178,7 +289,7 @@ class MixGenerator:
                 seen.add(song.id)
         return unique
 
-    def _save_to_history(self, preset: str, now: datetime, songs: List[Song]) -> None:
+    def _save_to_history(self, preset: str, now: datetime, songs: list[Song]) -> None:
         preset_key = preset.lower().replace(" ", "_")
         song_dicts = [
             {"id": song.id, "title": song.title, "artist": song.artist}

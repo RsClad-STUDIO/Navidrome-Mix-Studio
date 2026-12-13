@@ -1,6 +1,5 @@
 import math
 import random
-from typing import Dict, List
 
 from models.song import Song
 
@@ -10,11 +9,11 @@ class RecommendationScorer:
 
     @staticmethod
     def rank(
-        candidates: List[Song],
-        selected_favorites: List[Song],
+        candidates: list[Song],
+        selected_favorites: list[Song],
         limit: int,
-        context: Dict,
-    ) -> List[Song]:
+        context: dict,
+    ) -> list[Song]:
         is_discovery_mode = context.get("discovery_mode", False)
         favorite_artists = {
             song.artist for song in selected_favorites if song.artist
@@ -61,8 +60,11 @@ class RecommendationScorer:
             ) * 100.0
             popularity = popularity_raw * weight_play_count
 
-            days_since = days_map.get(song.id, 180)
-            recency_raw = 100.0 * math.exp(-days_since / 30.0)
+            days_since = days_map.get(song.id)
+            recency_raw = (
+                100.0 * math.exp(-days_since / 30.0)
+                if days_since is not None else 0.0
+            )
             recency = recency_raw * weight_recency
 
             similarity_raw = 0
@@ -70,15 +72,22 @@ class RecommendationScorer:
                 similarity_raw = 100
             elif song.album in favorite_albums:
                 similarity_raw = 80
+            elif getattr(song, "similarity_hint", False):
+                similarity_raw = 70
             similarity = similarity_raw * weight_similarity
 
             random_value = random.uniform(0.0, 100.0) * weight_random
             total = popularity + recency + similarity + random_value
 
             if is_discovery_mode:
-                song.selection_source = (
-                    "similarity" if similarity_raw > 0 else "discovery"
-                )
+                if song.artist in favorite_artists:
+                    song.selection_source = "similarity_artist"
+                elif song.album in favorite_albums:
+                    song.selection_source = "similarity_album"
+                elif getattr(song, "similarity_hint", False):
+                    song.selection_source = "similarity"
+                else:
+                    song.selection_source = "discovery"
             else:
                 components = {
                     "recent": recency,

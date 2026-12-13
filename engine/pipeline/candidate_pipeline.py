@@ -1,11 +1,12 @@
-from typing import List, Dict, Tuple, Any
 from datetime import datetime
+from typing import Any
 
-from models.song import Song
-from models.music_score import MusicScore
 from engine.scoring.calculator import ScoringCalculator
-from .rotation_calculator import RotationCalculator
+from models.music_score import MusicScore
+from models.song import Song
+
 from .purge_engine import PurgeEngine
+from .rotation_calculator import RotationCalculator
 
 
 class CandidatePipeline:
@@ -18,17 +19,17 @@ class CandidatePipeline:
 
     def execute(
         self,
-        all_songs: List[Song],
-        days_map: Dict[str, int],
+        all_songs: list[Song],
+        days_map: dict[str, int],
         now: datetime,
         preset_name: str,
-        config: Dict[str, Any],
+        config: dict[str, Any],
         adaptive_mode: bool = True,
-    ) -> Tuple[List[Song], List[MusicScore], Dict[str, int]]:
-        clean_pool: List[Song] = []
-        scored_list: List[MusicScore] = []
+    ) -> tuple[list[Song], list[MusicScore], dict[str, int]]:
+        clean_pool: list[Song] = []
+        scored_list: list[MusicScore] = []
 
-        mix_type = "Daily" if "Daily" in preset_name else "Favorite"
+        mix_type = "Favorite" if preset_name == "Favorites Mix" else "Balanced"
         eligible_songs = []
         for song in all_songs:
             if PurgeEngine.should_purge(song, config):
@@ -36,6 +37,25 @@ class CandidatePipeline:
             if self._favorites_service:
                 song.starred = self._favorites_service.is_song_favorite(song.id)
             eligible_songs.append(song)
+
+        for song in eligible_songs:
+            song.similarity_hint = False
+
+        # Use sonic similarity only when the server advertises the optional
+        # OpenSubsonic extension. Missing extensions never affect core generation.
+        similarity_lookup = getattr(
+            self._favorites_service, "get_similar_song_ids", None
+        )
+        if (
+            callable(similarity_lookup)
+            and getattr(self._favorites_service, "similarity_lookup_enabled", False) is True
+        ):
+            favorite_seed_ids = [
+                song.id for song in eligible_songs if song.starred and song.id
+            ]
+            similar_ids = similarity_lookup(favorite_seed_ids)
+            for song in eligible_songs:
+                song.similarity_hint = song.id in similar_ids
 
         total_eligible = len(eligible_songs)
         favorite_ratio = (

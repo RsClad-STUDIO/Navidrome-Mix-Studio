@@ -1,5 +1,6 @@
 from enum import StrEnum
 
+
 class TKey(StrEnum):
     # --- App / Sidebar ---
     MAIN_APP_TITLE = "main.app.title"
@@ -132,6 +133,9 @@ class TKey(StrEnum):
     STRAT_METHOD_DISCOVERY = "strategy.method.discovery"
     STRAT_METHOD_SIMILAR_ARTIST = "strategy.method.similar_artist"
     STRAT_METHOD_SIMILAR_ALBUM = "strategy.method.similar_album"
+    STRAT_METHOD_SIMILARITY = "strategy.method.similarity"
+    STRAT_METHOD_PLAY_COUNT = "strategy.method.play_count"
+    STRAT_METHOD_FORGOTTEN = "strategy.method.forgotten"
     STRAT_METHOD_RANDOM = "strategy.method.random"
     STRAT_METHOD_REFILL = "strategy.method.refill"
     STRAT_METHOD_ROTATION = "strategy.method.rotation"

@@ -1,6 +1,6 @@
+from engine.strategies.strategy_config import GlobalConfig
 from models.song import Song
 from utils.title_normalizer import TitleNormalizer
-from engine.strategies.strategy_config import GlobalConfig
 
 
 class PurgeEngine:
@@ -14,9 +14,11 @@ class PurgeEngine:
         combined_text = f"{song.title or ''} {song.album or ''}"
         version_info = TitleNormalizer.detect_versions(combined_text)
 
-        if config.get("suppress_live", False):
-            if version_info["live"] or song.duration > GlobalConfig.LIVE_PURGE_DURATION:
-                return True
+        if (
+            config.get("suppress_live", False)
+            and version_info["live"]
+        ):
+            return True
 
         exclusions = (
             ("suppress_instrumental", "instrumental", True),

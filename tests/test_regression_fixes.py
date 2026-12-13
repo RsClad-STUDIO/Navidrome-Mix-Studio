@@ -7,20 +7,20 @@ from unittest.mock import Mock, patch
 
 from api.navidrome_client import NavidromeClient
 from engine.candidate_generator import CandidateGenerator
-from engine.filters.artist_filter import ArtistFilter
 from engine.filters.album_filter import AlbumFilter
+from engine.filters.artist_filter import ArtistFilter
 from engine.filters.diversity_engine import DiversityEngine
 from engine.filters.version_filter import VersionFilter
 from engine.mix_generator import MixGenerator
 from engine.pipeline.purge_engine import PurgeEngine
 from engine.pipeline.refill_engine import RefillEngine
 from engine.pipeline.rotation_calculator import RotationCalculator
-from engine.strategies.daily_strategy import DailyStrategy
 from engine.reporting.report_formatter import ReportFormatter
 from engine.scoring.calculator import ScoringCalculator
+from engine.strategies.daily_strategy import DailyStrategy
 from models.history import HistoryEntry
-from models.song import Song
 from models.music_score import MusicScore
+from models.song import Song
 from services.favorites_service import FavoritesService
 from services.history_service import HistoryService
 from services.library_analyzer import LibraryAnalyzer
@@ -59,12 +59,50 @@ class RegressionFixTests(unittest.TestCase):
             return {}
         client._request = Mock(side_effect=response_for)
         self.assertEqual(client.get_playlists(), [{"id": "pl-1", "name": "One"}])
-        with self.assertRaisesRegex(RuntimeError, "No supported playback-history"):
+        with self.assertRaisesRegex(NotImplementedError, "playCount/played"):
             client.get_history()
         self.assertNotIn(
             "getNowPlaying",
             [call.args[0] for call in client._request.call_args_list],
         )
+
+    def test_playback_metadata_distinguishes_empty_and_unknown_history(self):
+        known_unplayed = [
+            Song(id="one", title="One", artist="A", play_count=0),
+            Song(id="two", title="Two", artist="B", play_count=0),
+        ]
+        self.assertEqual(
+            MixGenerator._playback_metadata_status(known_unplayed),
+            (True, True),
+        )
+
+        played = Song(
+            id="played", title="Played", artist="C", play_count=2
+        )
+        self.assertEqual(
+            MixGenerator._playback_metadata_status([known_unplayed[0], played]),
+            (True, False),
+        )
+
+        known_by_timestamp = Song(
+            id="known-by-date", title="Known by date", artist="E",
+            play_count=0, play_count_known=False,
+            last_played=datetime(2026, 11, 1),
+        )
+        self.assertEqual(
+            MixGenerator._playback_metadata_status([known_by_timestamp]),
+            (True, False),
+        )
+
+        unknown = Song(
+            id="unknown", title="Unknown", artist="D",
+            play_count=0, play_count_known=False,
+        )
+        self.assertEqual(
+            MixGenerator._playback_metadata_status([unknown]),
+            (False, False),
+        )
+        self.assertEqual(MixGenerator._playback_metadata_status([]), (False, False))
 
     def test_candidate_generator_preserves_all_favorites_and_deduplicates_ids(self):
         songs = [
@@ -264,16 +302,12 @@ class RegressionFixTests(unittest.TestCase):
         self.assertEqual(len(songs), 1)
         self.assertEqual(songs[0].id, "song-1")
 
-    def test_single_recent_played_and_history_entries_are_normalized(self):
+    def test_history_listing_is_not_assumed_to_be_a_supported_endpoint(self):
         client = NavidromeClient("http://example.test", "user", "pass")
-        client._request = Mock(return_value={
-            "recentPlayed": {"entry": {"id": "recent-1"}}
-        })
-        self.assertEqual(client.get_history(), [{"id": "recent-1"}])
-        client._request = Mock(return_value={
-            "history": {"item": {"id": "history-1"}}
-        })
-        self.assertEqual(client.get_history(), [{"id": "history-1"}])
+        client._request = Mock()
+        with self.assertRaisesRegex(NotImplementedError, "playCount/played"):
+            client.get_history()
+        client._request.assert_not_called()
 
     def test_diversity_caps_scale_with_requested_mix_size(self):
         self.assertEqual(AlbumFilter(target_size=25).max_per_album, 6)
@@ -557,7 +591,7 @@ class RegressionFixTests(unittest.TestCase):
         self.assertEqual(len(final), 5)
         self.assertEqual(len(refilled), 4)
 
-    def test_forgotten_mix_does_not_refill_never_played_tracks(self):
+    def test_forgotten_mix_refills_with_confirmed_unplayed_tracks_as_fallback(self):
         existing = Song(
             id="forgotten-existing",
             title="Forgotten Existing",
@@ -604,10 +638,10 @@ class RegressionFixTests(unittest.TestCase):
             history_empty=True,
         )
 
-        self.assertEqual(final, [existing])
-        self.assertEqual(refilled, [])
+        self.assertEqual(final, [existing, unplayed])
+        self.assertEqual(refilled, [unplayed])
 
-    def test_navidrome_history_raises_when_all_history_endpoints_fail(self):
+    def test_navidrome_history_listing_is_explicitly_unsupported(self):
         client = NavidromeClient("http://example.test", "user", "pass")
         client._request = Mock(side_effect=RuntimeError("404 Not Found"))
         with self.assertRaises(RuntimeError):
@@ -788,6 +822,118 @@ class RegressionFixTests(unittest.TestCase):
             self.assertTrue(first._storage_path.exists())
             self.assertTrue(second._storage_path.exists())
 
+
+
+    def test_forgotten_strategy_ranks_known_dates_then_unknown_metadata(self):
+        from engine.strategies.forgotten_strategy import ForgottenStrategy
+
+        strategy = ForgottenStrategy()
+
+        def make_score(song_id, play_count, *, starred=False, known=True):
+            song = Song(
+                id=song_id, title=song_id, artist=song_id,
+                starred=starred, play_count=play_count,
+                play_count_known=known,
+            )
+            return MusicScore(
+                song_id=song_id, title=song.title, artist=song.artist,
+                song=song, play_count=play_count,
+            )
+
+        scores = [
+            make_score("unknown-metadata", 0, known=False),
+            make_score("unknown-date-zero", 0),
+            make_score("unknown-date-played-5", 5),
+            make_score("known-recent", 2),
+            make_score("known-old-more-played", 8),
+            make_score("known-old-less-played", 1, starred=True),
+            make_score("unknown-date-played-2", 2),
+        ]
+        days_map = {
+            "known-recent": 12,
+            "known-old-more-played": 90,
+            "known-old-less-played": 90,
+        }
+        context = {}
+        selected = strategy.generate(scores, days_map, 10, [], context)
+        self.assertEqual(
+            [song.id for song in selected],
+            [
+                "known-old-less-played",
+                "known-old-more-played",
+                "known-recent",
+                "unknown-date-played-2",
+                "unknown-date-played-5",
+                "unknown-date-zero",
+                "unknown-metadata",
+            ],
+        )
+        self.assertEqual(
+            context["forgotten_diagnostics"]["unknown_playback_metadata"], 1
+        )
+
+    def test_forgotten_refill_uses_same_order_and_includes_unknown_metadata_fallbacks(self):
+        songs = [
+            Song(
+                id=f"forgotten-{index}", title=f"Track {index}",
+                artist=f"Artist {index}", album=f"Album {index}",
+                play_count=count, play_count_known=known,
+            )
+            for index, count, known in [
+                (0, 0, False), (1, 0, True), (2, 4, True), (3, 1, True),
+            ]
+        ]
+        scores = [
+            MusicScore(
+                song_id=song.id, title=song.title, artist=song.artist,
+                album=song.album, play_count=song.play_count, song=song,
+                total_score=float(100 - index),
+            )
+            for index, song in enumerate(songs)
+        ]
+        final, refilled = RefillEngine.refill(
+            [], scores, 4, "Forgotten Favorites", {}, filter_config={},
+        )
+        self.assertEqual(
+            [song.id for song in final],
+            ["forgotten-3", "forgotten-2", "forgotten-1", "forgotten-0"],
+        )
+        self.assertEqual(refilled, final)
+
+    def test_candidate_utilization_uses_matching_top_pool_population(self):
+        from engine.reporting.statistics_collector import StatisticsCollector
+
+        songs = []
+        scores = []
+        for index in range(305):
+            song = Song(
+                id=f"song-{index}",
+                title=f"Track {index}",
+                artist=f"Artist {index}",
+                album=f"Album {index}",
+                starred=index < 10,
+                play_count=50 if index < 5 else 0,
+            )
+            songs.append(song)
+            scores.append(MusicScore(
+                song_id=song.id, title=song.title, artist=song.artist,
+                album=song.album, play_count=song.play_count, song=song,
+                total_score=float(305 - index),
+            ))
+
+        initial = [songs[0], songs[1], songs[301]]
+        data = StatisticsCollector().collect(
+            "Daily Mix", 3, songs, songs, scores, initial, initial, [],
+            {}, {}, 0, {},
+        )
+        utilization = {row.label: row for row in data.utilization}
+        self.assertEqual(utilization["Favorite"].candidates, 10)
+        self.assertEqual(utilization["Favorite"].used, 2)
+        self.assertEqual(utilization["Favorite"].ratio, 20.0)
+        self.assertEqual(utilization["High PlayCount"].candidates, 5)
+        self.assertEqual(utilization["High PlayCount"].used, 2)
+        self.assertEqual(data.top_pool_used, 2)
+        self.assertEqual(data.top_pool_size, 300)
 
 if __name__ == "__main__":
     unittest.main()

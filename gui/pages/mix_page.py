@@ -1,16 +1,28 @@
 """Phase 13.2: MixPage - Playlist Name Internationalization Implementation."""
 
-from datetime import datetime  # 日時取得用
-from typing import List, Optional, TYPE_CHECKING
+from datetime import datetime  # 譌･譎ょ叙蠕礼畑
+from typing import TYPE_CHECKING, ClassVar
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QMessageBox, QPushButton, QSpinBox, QTableView, QVBoxLayout, QWidget,
+    QCheckBox,
+    QComboBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QTableView,
+    QVBoxLayout,
+    QWidget,
 )
 
+from engine.factory.strategy_factory import StrategyFactory
 from gui.models.mix_table_model import MixTableModel
 from models.song import Song
-from services.translation import tr, TKey, TranslationManager
+from services.translation import TKey, TranslationManager, tr
 
 if TYPE_CHECKING:
     from core.context import AppContext
@@ -20,17 +32,12 @@ class MixPage(QWidget):
     """選曲戦略の切り替えとMix生成を行うメイン画面。"""
 
     # UI uses stable preset IDs only; execution is handled by MixGenerator's StrategyFactory.
-    STRATEGIES = [
-        "Daily Mix",
-        "Favorites Mix",
-        "Discovery Mix",
-        "Forgotten Favorites",
-    ]
+    STRATEGIES: ClassVar[list[str]] = list(StrategyFactory.PRESET_NAMES)
 
     def __init__(self, context: "AppContext") -> None:
         super().__init__()
-        self._context: "AppContext" = context
-        self._current_songs: List[Song] = []
+        self._context: AppContext = context
+        self._current_songs: list[Song] = []
         self._save_in_progress = False
         
         self._init_ui()
@@ -201,7 +208,7 @@ class MixPage(QWidget):
                     tr(TKey.DIALOG_SUCCESS_TITLE),
                     tr(TKey.MIX_HISTORY_DUPLICATE_NOTICE),
                 )
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             QMessageBox.critical(self, tr(TKey.DIALOG_ERROR_TITLE), tr(TKey.DIALOG_ERROR_GEN_FAILED, error=str(e)))
         finally:
             self.btn_generate.setEnabled(True)
@@ -270,7 +277,7 @@ class MixPage(QWidget):
                         error="The server did not confirm the save.",
                     ),
                 )
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self.btn_save.setEnabled(True)
             QMessageBox.critical(
                 self,

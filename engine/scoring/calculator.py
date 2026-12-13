@@ -1,11 +1,11 @@
-from typing import Dict, Optional
 from datetime import datetime
 
 from models.song import Song
-from .recent_score import RecentScore
-from .playcount_score import PlayCountScore
+
 from .favorite_score import FavoriteScore
+from .playcount_score import PlayCountScore
 from .random_score import RandomScore
+from .recent_score import RecentScore
 
 
 class ScoringCalculator:
@@ -55,8 +55,8 @@ class ScoringCalculator:
         song: Song,
         max_play_count: int,
         now: datetime,
-        days_since_last_play: Optional[int] = None,
-    ) -> Dict[str, float]:
+        days_since_last_play: int | None = None,
+    ) -> dict[str, float]:
         """評価成分を個別に計算し、合計点とともに返す。"""
         recency = self._recent.calculate(
             song, days_since_last_play=days_since_last_play
@@ -65,6 +65,7 @@ class ScoringCalculator:
             song, max_play_count=max_play_count
         )
         favorite = self._favorite.calculate(song)
+        similarity = 100.0 if getattr(song, "similarity_hint", False) else 0.0
         random_value = self._random.calculate(song)
 
         total = (
@@ -72,6 +73,7 @@ class ScoringCalculator:
             + popularity * self.w_play_count
             + favorite * self.w_favorite
             + 100.0 * self.w_diversity_base
+            + similarity * 0.05
             + random_value
         )
 
@@ -79,6 +81,7 @@ class ScoringCalculator:
             "recency_score": recency,
             "popularity_score": popularity,
             "favorite_score": favorite,
+            "similarity_score": similarity,
             "random_score": random_value,
             "total_score": max(0.0, total),
         }
@@ -88,7 +91,7 @@ class ScoringCalculator:
         song: Song,
         max_play_count: int,
         now: datetime,
-        days_since_last_play: Optional[int] = None,
+        days_since_last_play: int | None = None,
     ) -> float:
         """既存呼び出しとの互換性を保つ総合点API。"""
         return self.calculate_components(

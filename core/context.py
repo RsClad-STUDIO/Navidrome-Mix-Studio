@@ -1,7 +1,6 @@
 """アプリケーション全体の共有状態と依存関係を保持するコンテキストモジュール。"""
 
 import logging
-from typing import Optional
 
 from api.navidrome_client import NavidromeClient
 from cache.cache_manager import CacheManager
@@ -25,18 +24,20 @@ class AppContext:
         self,
         settings: Settings,
         logger: logging.Logger,
-        client: Optional[NavidromeClient] = None,
-        cache_manager: Optional[CacheManager] = None,
-        library_service: Optional[LibraryService] = None,
-        playlist_service: Optional[PlaylistService] = None,
-        history_service: Optional[HistoryService] = None,
-        analysis_service: Optional[AnalysisService] = None,
-        favorites_service: Optional[FavoritesService] = None,
-        blacklist_service: Optional[BlacklistService] = None,
-        preset_service: Optional[PresetService] = None,
-        mix_generator: Optional[MixGenerator] = None,
-        mix_service: Optional[MixService] = None,
-        scheduler_service: Optional[SchedulerService] = None,
+        client: NavidromeClient | None = None,
+        cache_manager: CacheManager | None = None,
+        library_service: LibraryService | None = None,
+        playlist_service: PlaylistService | None = None,
+        history_service: HistoryService | None = None,
+        analysis_service: AnalysisService | None = None,
+        favorites_service: FavoritesService | None = None,
+        blacklist_service: BlacklistService | None = None,
+        preset_service: PresetService | None = None,
+        mix_generator: MixGenerator | None = None,
+        mix_service: MixService | None = None,
+        scheduler_service: SchedulerService | None = None,
+        library_analyzer=None,
+        mix_history_service=None,
     ) -> None:
         self._settings = settings
         self._logger = logger
@@ -52,6 +53,21 @@ class AppContext:
         self._mix_generator = mix_generator
         self._mix_service = mix_service
         self._scheduler_service = scheduler_service
+        self._library_analyzer = library_analyzer
+        self._mix_history_service = mix_history_service
+        self._connection_services_callback = None
+
+    def set_connection_services_callback(self, callback) -> None:
+        """実行時の接続先切替を担当するアプリケーション処理を登録します。"""
+        self._connection_services_callback = callback
+
+    def replace_connection_services_callback(
+        self, client: NavidromeClient
+    ) -> None:
+        """登録済みの接続切替処理を実行します。"""
+        if self._connection_services_callback is None:
+            raise RuntimeError("Connection update handler is not configured.")
+        self._connection_services_callback(client)
 
     @property
     def settings(self) -> Settings:
@@ -62,45 +78,71 @@ class AppContext:
         return self._logger
 
     @property
-    def client(self) -> Optional[NavidromeClient]:
+    def client(self) -> NavidromeClient | None:
         return self._client
 
     @property
-    def library_service(self) -> Optional[LibraryService]:
+    def library_service(self) -> LibraryService | None:
         return self._library_service
 
     @property
-    def playlist_service(self) -> Optional[PlaylistService]:
+    def playlist_service(self) -> PlaylistService | None:
         return self._playlist_service
 
     @property
-    def history_service(self) -> Optional[HistoryService]:
+    def history_service(self) -> HistoryService | None:
         return self._history_service
 
     @property
-    def analysis_service(self) -> Optional[AnalysisService]:
+    def analysis_service(self) -> AnalysisService | None:
         return self._analysis_service
 
     @property
-    def favorites_service(self) -> Optional[FavoritesService]:
+    def favorites_service(self) -> FavoritesService | None:
         return self._favorites_service
 
     @property
-    def blacklist_service(self) -> Optional[BlacklistService]:
+    def blacklist_service(self) -> BlacklistService | None:
         return self._blacklist_service
 
     @property
-    def preset_service(self) -> Optional[PresetService]:
+    def preset_service(self) -> PresetService | None:
         return self._preset_service
 
     @property
-    def mix_generator(self) -> Optional[MixGenerator]:
+    def mix_generator(self) -> MixGenerator | None:
         return self._mix_generator
 
     @property
-    def mix_service(self) -> Optional[MixService]:
+    def mix_service(self) -> MixService | None:
         return self._mix_service
 
+    def replace_connection_services(
+        self,
+        *,
+        client: NavidromeClient,
+        library_service: LibraryService,
+        playlist_service: PlaylistService,
+        history_service: HistoryService,
+        favorites_service: FavoritesService,
+        library_analyzer,
+        mix_history_service,
+        mix_generator: MixGenerator,
+        mix_service: MixService,
+        scheduler_service: SchedulerService,
+    ) -> None:
+        """接続先切替後のサービス一式を、共有コンテキストへ反映します。"""
+        self._client = client
+        self._library_service = library_service
+        self._playlist_service = playlist_service
+        self._history_service = history_service
+        self._favorites_service = favorites_service
+        self._library_analyzer = library_analyzer
+        self._mix_history_service = mix_history_service
+        self._mix_generator = mix_generator
+        self._mix_service = mix_service
+        self._scheduler_service = scheduler_service
+
     @property
-    def scheduler_service(self) -> Optional[SchedulerService]:
+    def scheduler_service(self) -> SchedulerService | None:
         return self._scheduler_service
