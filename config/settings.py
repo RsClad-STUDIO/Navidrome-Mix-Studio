@@ -70,10 +70,10 @@ class Settings:
                 target for target in pending if self._is_valid_target(target)
             }
 
-        profiles = self._data.get("profiles", [])
+        profiles = self._data.get("profiles")
         if not isinstance(profiles, list):
             profiles = []
-            self._data["profiles"] = profiles
+        self._data["profiles"] = profiles
         connection = self._data.setdefault("connection", {})
         if not isinstance(connection, dict):
             connection = {}
