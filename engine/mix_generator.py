@@ -114,12 +114,15 @@ class MixGenerator:
         if "Forgotten" in preset_name:
             diagnostics = context.get("forgotten_diagnostics", {})
             self._logger.info(
-                "Forgotten eligibility: tracks=%d unknown_last_played=%d "
-                "eligible_favorites=%d eligible_non_favorites=%d",
+                "Forgotten candidates: tracks=%d known_last_played=%d "
+                "unknown_last_played=%d unknown_date_played=%d "
+                "unknown_date_unplayed=%d unknown_playback_metadata=%d",
                 diagnostics.get("scored_tracks", len(scored_list)),
+                diagnostics.get("known_last_played", 0),
                 diagnostics.get("unknown_last_played", 0),
-                diagnostics.get("eligible_favorites", 0),
-                diagnostics.get("eligible_non_favorites", 0),
+                diagnostics.get("unknown_date_played", 0),
+                diagnostics.get("unknown_date_unplayed", 0),
+                diagnostics.get("unknown_playback_metadata", 0),
             )
 
         available_album_count = len({
