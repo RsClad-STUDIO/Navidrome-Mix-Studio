@@ -66,6 +66,26 @@ class NavidromeApiReliabilityTests(unittest.TestCase):
         client.get_starred.assert_called_once_with(raise_on_error=True)
         cache.set.assert_not_called()
 
+    def test_forced_favorites_refresh_falls_back_to_last_valid_cache(self):
+        cache = Mock()
+        cache.get.return_value = {
+            "songs": ["cached-song"],
+            "artists": ["Cached Artist"],
+            "albums": ["Cached Album"],
+        }
+        client = Mock()
+        client.server_url = "https://navidrome.example"
+        client.username = "user"
+        client.get_starred.side_effect = RuntimeError("API unavailable")
+        service = FavoritesService(client, cache)
+
+        service.sync_favorites(force_refresh=True)
+
+        self.assertTrue(service.is_song_favorite("cached-song"))
+        self.assertTrue(service.is_artist_favorite("Cached Artist"))
+        self.assertTrue(service.is_album_favorite("Cached Album"))
+        cache.set.assert_not_called()
+
     def test_favorites_failure_preserves_existing_in_memory_values(self):
         client = Mock()
         client.server_url = "https://navidrome.example"
