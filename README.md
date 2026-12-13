@@ -12,7 +12,7 @@ The application connects to Navidrome through its Subsonic-compatible API. Your 
 
 - Four recommendation-based mix types
 - Full-library retrieval with paginated API requests
-- Recommendations informed by listening history, favorites, and library metadata
+- Recommendations informed by per-track play counts, last-played metadata, favorites, and library metadata
 - Mix generation that can also work when listening history is empty
 - Artist, album, and version diversity controls
 - Playlist creation, update, browsing, and cleanup
@@ -64,7 +64,7 @@ Mixes are generated using information available from your Navidrome account, inc
 - Track, artist, and album metadata
 - Last-played information where available
 
-An empty listening history is treated differently from a failed history request. This allows the generator to handle accounts with no recorded plays without interpreting an API failure as a valid empty history.
+Navidrome's supported Subsonic API does not provide a playback-history listing endpoint. Mix Studio therefore uses each track's playCount and played metadata from search3. Missing playback metadata is treated as unknown, not as an empty history; a confirmed zero-play library can still use the unplayed-track fallback.
 
 ### Full Library Retrieval
 
@@ -126,7 +126,7 @@ Light and Dark Mode are also supported. Language changes are applied within the 
 | API | Subsonic-compatible API |
 | Network | Connectivity to your Navidrome server |
 
-You will need the Navidrome server URL, username, and password for the account whose listening history and favorites should inform recommendations.
+You will need the Navidrome server URL and the username plus password (or a supported Navidrome API key in the password field) for the account whose playback metadata and favorites should inform recommendations.
 
 **Account selection matters:** use the same Navidrome account you normally use to listen to music. If you use a different account, its listening history and favorites may produce different recommendations.
 
@@ -212,6 +212,7 @@ Review the generated tracks and save the Mix to Navidrome. The resulting playlis
 - Cache and Mix-history data are scoped to the server and user context.
 - Automatic generation requires the application and its scheduler to be running at the configured time.
 - Keep your Navidrome server URL and credentials private. Do not publish configuration files containing credentials.
+- For larger libraries, album listing and full-library track retrieval use paginated requests. Playlist writes use form-encoded POST requests to avoid placing long song-ID lists in URLs.
 
 ---
 
