@@ -70,6 +70,8 @@ class RecommendationScorer:
                 similarity_raw = 100
             elif song.album in favorite_albums:
                 similarity_raw = 80
+            elif getattr(song, "similarity_hint", False):
+                similarity_raw = 70
             similarity = similarity_raw * weight_similarity
 
             random_value = random.uniform(0.0, 100.0) * weight_random
