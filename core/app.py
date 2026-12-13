@@ -262,4 +262,6 @@ class Application:
         result = self._qapp.exec()
         if self._scheduler_service:
             self._scheduler_service.stop()
+        if self._client:
+            self._client.close()
         return result
