@@ -24,24 +24,38 @@ class FavoritesService:
         self._starred_artist_names: Set[str] = set()
         self._starred_album_names: Set[str] = set()
 
-    def sync_favorites(self) -> None:
+    def sync_favorites(self, force_refresh: bool = False) -> None:
         """Navidrome APIまたはキャッシュからFavorites情報を最新化します。"""
         server_identity = f"{self._client.server_url}|{self._client.username}"
         server_hash = hashlib.sha256(server_identity.encode("utf-8")).hexdigest()[:16]
         cache_key = f"favorites_data_{server_hash}"
-        if self._cache_manager:
-            cached = self._cache_manager.get(cache_key)
-            if cached:
-                self._starred_song_ids = set(cached.get("songs", []))
-                self._starred_artist_names = set(cached.get("artists", []))
-                self._starred_album_names = set(cached.get("albums", []))
-                self._logger.info("Favorites loaded from cache.")
-                return
+        cached = (
+            self._cache_manager.get(cache_key)
+            if self._cache_manager else None
+        )
+
+        def apply_cached_favorites() -> None:
+            self._starred_song_ids = set(cached.get("songs", []))
+            self._starred_artist_names = set(cached.get("artists", []))
+            self._starred_album_names = set(cached.get("albums", []))
+
+        if cached and not force_refresh:
+            apply_cached_favorites()
+            self._logger.info("Favorites loaded from cache.")
+            return
 
         self._logger.info("Syncing Favorites from Navidrome API...")
         # Failed requests must not be cached as a valid empty Favorites set.
-        # Existing in-memory/cache data is left untouched when strict fetch fails.
-        starred = self._client.get_starred(raise_on_error=True)
+        # A forced refresh falls back to the last valid cache on API failure.
+        try:
+            starred = self._client.get_starred(raise_on_error=True)
+        except Exception:
+            if cached:
+                apply_cached_favorites()
+                self._logger.warning("Favorites refresh failed; using cached data.")
+                return
+            # Existing in-memory values remain untouched if no cache is available.
+            raise
 
         songs = [str(s.get("id")) for s in starred.get("song", []) if s.get("id")]
         artists = [s.get("name") for s in starred.get("artist", []) if s.get("name")]
