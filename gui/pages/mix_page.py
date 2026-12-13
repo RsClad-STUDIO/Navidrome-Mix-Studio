@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from engine.factory.strategy_factory import StrategyFactory
 from gui.models.mix_table_model import MixTableModel
 from models.song import Song
 from services.translation import TKey, TranslationManager, tr
@@ -31,12 +32,7 @@ class MixPage(QWidget):
     """選曲戦略の切り替えとMix生成を行うメイン画面。"""
 
     # UI uses stable preset IDs only; execution is handled by MixGenerator's StrategyFactory.
-    STRATEGIES: ClassVar[list[str]] = [
-        "Daily Mix",
-        "Favorites Mix",
-        "Discovery Mix",
-        "Forgotten Favorites",
-    ]
+    STRATEGIES: ClassVar[list[str]] = list(StrategyFactory.PRESET_NAMES)
 
     def __init__(self, context: "AppContext") -> None:
         super().__init__()

@@ -7,6 +7,7 @@ from typing import ClassVar
 
 from PySide6.QtCore import QThread, Signal
 
+from engine.factory.strategy_factory import StrategyFactory
 from services.mix_service import MixService
 
 
@@ -125,12 +126,9 @@ class SchedulerService:
     """自動Mix生成スケジューラーの管理を行うサービス。"""
 
     SUPPORTED_MODES: ClassVar[set[str]] = {"daily", "interval", "startup"}
-    SUPPORTED_PRESETS: ClassVar[set[str]] = {
-        "Daily Mix",
-        "Favorites Mix",
-        "Discovery Mix",
-        "Forgotten Favorites",
-    }
+    SUPPORTED_PRESETS: ClassVar[frozenset[str]] = frozenset(
+        StrategyFactory.PRESET_NAMES
+    )
     PRESET_ALIASES: ClassVar[dict[str, str]] = {
         "Recent": "Favorites Mix",
         "Favorite": "Favorites Mix",

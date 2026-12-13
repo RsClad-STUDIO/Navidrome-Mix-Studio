@@ -29,7 +29,7 @@ class CandidatePipeline:
         clean_pool: list[Song] = []
         scored_list: list[MusicScore] = []
 
-        mix_type = "Daily" if "Daily" in preset_name else "Favorite"
+        mix_type = "Favorite" if preset_name == "Favorites Mix" else "Balanced"
         eligible_songs = []
         for song in all_songs:
             if PurgeEngine.should_purge(song, config):

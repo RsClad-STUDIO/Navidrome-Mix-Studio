@@ -16,10 +16,7 @@ class PurgeEngine:
 
         if (
             config.get("suppress_live", False)
-            and (
-                version_info["live"]
-                or song.duration > GlobalConfig.LIVE_PURGE_DURATION
-            )
+            and version_info["live"]
         ):
             return True
 

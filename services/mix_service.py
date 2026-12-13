@@ -18,7 +18,7 @@ class MixService:
         self._preset_service = preset_service
         self._logger = logger
 
-    def generate_by_preset(self, preset_name: str, limit: int = 25, adaptive: bool = True, **kwargs) -> list[Song]:
+    def generate_by_preset(self, preset_name: str, limit: int | None = None, adaptive: bool = True, **kwargs) -> list[Song]:
         """プリセットに基づき戦略的なMixを生成します。"""
         return self._generator.generate_mix(
             preset_name=preset_name,

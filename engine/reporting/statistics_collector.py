@@ -2,6 +2,7 @@ import math
 from collections import Counter
 
 from engine.pipeline.rotation_calculator import RotationCalculator
+from engine.strategies.strategy_config import DailyMixConfig
 from models.music_score import MusicScore
 from models.song import Song
 from models.statistics_data import (
@@ -41,6 +42,17 @@ class StatisticsCollector:
         top_pool_ids = {score.song_id for score in top_pool}
         selected_albums = {song.album for song in filtered_songs}
         selected_artists = {song.artist for song in filtered_songs}
+        core_pool_size = max(1, int(limit * DailyMixConfig.CORE_POOL_RATIO))
+        core_pool = [
+            score for score in scored_list
+            if score.song.starred
+            or (
+                score.song_id in days_map
+                and days_map[score.song_id] <= DailyMixConfig.RECENT_DAYS_THRESHOLD
+            )
+        ][:core_pool_size]
+        core_artists = {score.artist for score in core_pool}
+        core_albums = {score.album for score in core_pool}
         final_ids = {song.id for song in final_songs}
         final_scores = sorted(
             [ms.total_score for ms in scored_list if ms.song_id in final_ids],

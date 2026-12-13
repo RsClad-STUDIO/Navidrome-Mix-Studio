@@ -54,5 +54,19 @@
     "suppress_demo": false,
     "suppress_acoustic": false,
     "extra_params": {}
+  },
+  {
+    "name": "Forgotten Favorites",
+    "limit": 25,
+    "mix_type": "Forgotten",
+    "favorite_priority": "Medium",
+    "album_diversity": "Normal",
+    "artist_diversity": "Normal",
+    "suppress_instrumental": true,
+    "suppress_live": false,
+    "suppress_remix": false,
+    "suppress_demo": false,
+    "suppress_acoustic": false,
+    "extra_params": {}
   }
 ]

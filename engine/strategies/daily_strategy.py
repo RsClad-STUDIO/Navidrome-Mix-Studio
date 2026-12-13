@@ -20,7 +20,14 @@ class DailyStrategy(BaseStrategy):
 
         # 好みの核を特定
         core_pool_size = max(1, int(context.get("requested_limit", limit // 2) * DailyMixConfig.CORE_POOL_RATIO))
-        core_pool = [ms for ms in scored_list if ms.song.starred or days_map.get(ms.song_id, 999) <= DailyMixConfig.RECENT_DAYS_THRESHOLD][:core_pool_size]
+        core_pool = [
+            ms for ms in scored_list
+            if ms.song.starred
+            or (
+                ms.song_id in days_map
+                and days_map[ms.song_id] <= DailyMixConfig.RECENT_DAYS_THRESHOLD
+            )
+        ][:core_pool_size]
         core_artists = {ms.artist for ms in core_pool}
         core_albums = {ms.album for ms in core_pool}
 
@@ -31,7 +38,12 @@ class DailyStrategy(BaseStrategy):
             raw_candidates.append(ms.song)
 
         # 2. 最近聴いた非お気に入り枠
-        recent_pool = [ms for ms in scored_list if not ms.song.starred and days_map.get(ms.song_id, 999) <= DailyMixConfig.RECENT_DAYS_THRESHOLD]
+        recent_pool = [
+            ms for ms in scored_list
+            if not ms.song.starred
+            and ms.song_id in days_map
+            and days_map[ms.song_id] <= DailyMixConfig.RECENT_DAYS_THRESHOLD
+        ]
         for ms in recent_pool[:n_recent]:
             ms.song.selection_source = "recent"
             raw_candidates.append(ms.song)
@@ -43,7 +55,8 @@ class DailyStrategy(BaseStrategy):
             if not ms.song.starred
             and (ms.artist in core_artists or ms.album in core_albums)
             and ms.song_id not in selected_ids
-            and days_map.get(ms.song_id, 999) > DailyMixConfig.RECENT_DAYS_THRESHOLD
+            and ms.song_id in days_map
+            and days_map[ms.song_id] > DailyMixConfig.RECENT_DAYS_THRESHOLD
         ]
         for ms in boost_pool[:n_boost]:
             ms.song.selection_source = "similarity_album" if ms.album in core_albums else "similarity_artist"
@@ -56,7 +69,8 @@ class DailyStrategy(BaseStrategy):
             ms for ms in scored_list
             if not ms.song.starred
             and ms.play_count >= DailyMixConfig.PAST_PLAY_COUNT_MIN
-            and days_map.get(ms.song_id, 999) > DailyMixConfig.PAST_DAYS_THRESHOLD
+            and ms.song_id in days_map
+            and days_map[ms.song_id] > DailyMixConfig.PAST_DAYS_THRESHOLD
             and ms.song_id not in selected_ids
             and ms.song_id not in boost_ids
         ]

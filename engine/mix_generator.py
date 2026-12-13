@@ -22,6 +22,7 @@ class MixGenerator:
         self._library_service = kwargs.get("library_service")
         self._history_service = kwargs.get("history_service")
         self._favorites_service = kwargs.get("favorites_service")
+        self._preset_service = kwargs.get("preset_service")
         self._blacklist_service = kwargs.get("blacklist_service")
         self._mix_history_service = kwargs.get("mix_history_service") or MixHistoryService()
         self._pipeline = CandidatePipeline(
@@ -37,14 +38,6 @@ class MixGenerator:
     def generate_mix(self, preset_name: str, limit: int = 25, **kwargs) -> list[Song]:
         start_time = time.perf_counter()
         now = datetime.now()
-
-        filter_config = {
-            "suppress_instrumental": kwargs.get("suppress_instrumental", True),
-            "suppress_live": kwargs.get("suppress_live", False),
-            "suppress_remix": kwargs.get("suppress_remix", False),
-            "suppress_demo": kwargs.get("suppress_demo", False),
-            "suppress_acoustic": kwargs.get("suppress_acoustic", False),
-        }
 
         if self._favorites_service:
             self._favorites_service.sync_favorites()
@@ -180,6 +173,51 @@ class MixGenerator:
         self._logger.info("\n%s", ReportFormatter.format(stats_data))
         self._save_to_history(preset_name, now, final_songs)
         return final_songs
+
+    def _resolve_preset_config(
+        self,
+        preset_name: str,
+        requested_limit: int | None,
+        options: dict,
+    ) -> tuple[int, dict]:
+        """Resolve saved preset defaults while preserving explicit call options."""
+        preset = (
+            self._preset_service.get(preset_name)
+            if self._preset_service is not None else None
+        )
+        limit = requested_limit
+        if limit is None:
+            limit = getattr(preset, "limit", 25)
+        limit = max(0, int(limit))
+
+        def preset_value(attribute: str, default):
+            return getattr(preset, attribute, default)
+
+        filter_config = {
+            "suppress_instrumental": options.get(
+                "suppress_instrumental",
+                preset_value("suppress_instrumental", True),
+            ),
+            "suppress_live": options.get(
+                "suppress_live", preset_value("suppress_live", False)
+            ),
+            "suppress_remix": options.get(
+                "suppress_remix", preset_value("suppress_remix", False)
+            ),
+            "suppress_demo": options.get(
+                "suppress_demo", preset_value("suppress_demo", False)
+            ),
+            "suppress_acoustic": options.get(
+                "suppress_acoustic", preset_value("suppress_acoustic", False)
+            ),
+            "album_level": options.get(
+                "album_level", preset_value("album_diversity", "Normal")
+            ),
+            "artist_level": options.get(
+                "artist_level", preset_value("artist_diversity", "Normal")
+            ),
+        }
+        return limit, filter_config
 
     @staticmethod
     def _playback_metadata_status(songs: list[Song]) -> tuple[bool, bool]:

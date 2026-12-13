@@ -225,8 +225,9 @@ class EngineConsistencyTests(unittest.TestCase):
                 {"requested_limit": 25},
             )
 
+        similar_sources = {"similarity", "similarity_artist", "similarity_album"}
         self.assertEqual(
-            sum(song.selection_source == "similarity" for song in generated[:25]),
+            sum(song.selection_source in similar_sources for song in generated[:25]),
             10,
         )
         self.assertNotIn(unknown, recommender.call_args.args[0])

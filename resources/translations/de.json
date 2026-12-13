@@ -184,5 +184,17 @@
   "settings.about.tooltip": "Über diese Anwendung",
   "settings.profile.new_format": "Neues Profil {number}",
   "settings.profile.name_empty": "Der Profilname darf nicht leer sein.",
-  "settings.profile.name_duplicate": "Ein Profil mit diesem Namen existiert bereits."
+  "settings.profile.name_duplicate": "Ein Profil mit diesem Namen existiert bereits.",
+  "strategy.method.favorite": "Favoriten",
+  "strategy.method.recent": "Kürzlich abgespielt",
+  "strategy.method.discovery": "Entdeckung",
+  "strategy.method.similar_artist": "Ähnliche Künstler",
+  "strategy.method.similar_album": "Verwandte Alben",
+  "strategy.method.similarity": "Ähnliche Titel",
+  "strategy.method.play_count": "Häufig abgespielt",
+  "strategy.method.forgotten": "Lange nicht gehörte Titel",
+  "strategy.method.random": "Zufall",
+  "strategy.method.refill": "Automatisches Auffüllen",
+  "strategy.method.rotation": "Verlauf-Rotation",
+  "strategy.method.other": "Andere"
 }

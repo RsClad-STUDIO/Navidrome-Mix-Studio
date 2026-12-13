@@ -4,6 +4,7 @@ import json
 import logging
 from pathlib import Path
 
+from engine.factory.strategy_factory import StrategyFactory
 from models.mix_preset import MixPreset
 
 
@@ -26,7 +27,7 @@ class PresetService:
             MixPreset(name="Daily Mix", mix_type="Recent", limit=25, favorite_priority="Medium"),
             MixPreset(name="Favorites Mix", mix_type="Popular", limit=30, favorite_priority="High"),
             MixPreset(name="Discovery Mix", mix_type="Discovery", limit=25, favorite_priority="Low"),
-            MixPreset(name="Decade Mix", mix_type="Era", limit=30, favorite_priority="Medium"),
+            MixPreset(name="Forgotten Favorites", mix_type="Forgotten", limit=25, favorite_priority="Medium"),
         ]
 
     def load(self) -> None:
@@ -59,12 +60,20 @@ class PresetService:
             self._logger.error(f"Failed to save presets: {e}")
 
     def get_all(self) -> list[MixPreset]:
-        return list(self._presets.values())
+        # Keep unknown legacy entries in the file, but never expose unsupported engines.
+        return [
+            preset for preset in self._presets.values()
+            if StrategyFactory.supports(preset.name)
+        ]
 
     def get(self, name: str) -> MixPreset | None:
+        if not StrategyFactory.supports(name):
+            return None
         return self._presets.get(name)
 
     def save_preset(self, preset: MixPreset) -> None:
+        if not StrategyFactory.supports(preset.name):
+            raise ValueError(f"Unsupported mix preset: {preset.name}")
         self._presets[preset.name] = preset
         self.save()
 

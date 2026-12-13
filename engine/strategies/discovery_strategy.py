@@ -19,6 +19,7 @@ class DiscoveryStrategy(BaseStrategy):
         ]
         actual_favorites = [ms.song for ms in scored_list if ms.song.starred]
         fav_artists = {s.artist for s in actual_favorites if s.artist}
+        fav_albums = {s.album for s in actual_favorites if s.album}
 
         discovery_context = context.copy()
         discovery_context["discovery_mode"] = True 
@@ -36,18 +37,26 @@ class DiscoveryStrategy(BaseStrategy):
 
         for s in recs:
             if s.id in seen_ids: continue
-            is_sim = s.artist in fav_artists
-            
-            if is_sim:
-                if sim_count < n_similarity_limit:
+            is_sim_artist = bool(s.artist and s.artist in fav_artists)
+            is_sim_album = bool(s.album and s.album in fav_albums)
+            is_sim_hint = bool(getattr(s, "similarity_hint", False))
+            is_similar = is_sim_artist or is_sim_album or is_sim_hint
+
+            if is_similar:
+                if sim_count >= n_similarity_limit:
+                    continue
+                if is_sim_artist:
+                    s.selection_source = "similarity_artist"
+                elif is_sim_album:
+                    s.selection_source = "similarity_album"
+                else:
                     s.selection_source = "similarity"
-                    raw_candidates.append(s)
-                    seen_ids.add(s.id)
-                    sim_count += 1
+                sim_count += 1
             else:
                 s.selection_source = "discovery"
-                raw_candidates.append(s)
-                seen_ids.add(s.id)
+
+            raw_candidates.append(s)
+            seen_ids.add(s.id)
             
             if len(raw_candidates) >= limit * 3:
                 break

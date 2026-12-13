@@ -21,6 +21,36 @@ from .components import StatCard, ValueLabel, create_standard_table
 
 
 class ReportTab(QWidget):
+    SOURCE_LABEL_KEYS = {
+        "favorite": TKey.STRAT_METHOD_FAVORITE,
+        "forgotten_favorite": TKey.STRAT_METHOD_FAVORITE,
+        "discovery": TKey.STRAT_METHOD_DISCOVERY,
+        "similarity": TKey.STRAT_METHOD_SIMILARITY,
+        "similarity_artist": TKey.STRAT_METHOD_SIMILAR_ARTIST,
+        "similarity_album": TKey.STRAT_METHOD_SIMILAR_ALBUM,
+        "play_count": TKey.STRAT_METHOD_PLAY_COUNT,
+        "random": TKey.STRAT_METHOD_RANDOM,
+        "refill": TKey.STRAT_METHOD_REFILL,
+        "rotation": TKey.STRAT_METHOD_ROTATION,
+    }
+
+    @staticmethod
+    def source_label_key(source: str, preset: str) -> str:
+        if source == "recent" and preset == "Forgotten Favorites":
+            return TKey.STRAT_METHOD_FORGOTTEN
+        return (
+            TKey.STRAT_METHOD_RECENT
+            if source == "recent"
+            else ReportTab.SOURCE_LABEL_KEYS.get(source, TKey.STRAT_METHOD_OTHER)
+        )
+
+    @staticmethod
+    def format_album_diversity(stats) -> str:
+        return (
+            f"({stats.diversity.unique_albums} / "
+            f"{stats.diversity.total_albums})"
+        )
+
     def __init__(self, context):
         super().__init__()
         self._context = context
@@ -99,11 +129,16 @@ class ReportTab(QWidget):
             self.score_table.setItem(i, 0, QTableWidgetItem(n))
             item = QTableWidgetItem(f"{v:.1f}"); item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter); self.score_table.setItem(i, 1, item)
 
-        mmap = { "favorite": TKey.STRAT_METHOD_FAVORITE, "recent": TKey.STRAT_METHOD_RECENT, "discovery": TKey.STRAT_METHOD_DISCOVERY, "similarity_artist": TKey.STRAT_METHOD_SIMILAR_ARTIST, "similarity_album": TKey.STRAT_METHOD_SIMILAR_ALBUM, "random": TKey.STRAT_METHOD_RANDOM, "refill": TKey.STRAT_METHOD_REFILL, "rotation": TKey.STRAT_METHOD_ROTATION }
-        order = ["favorite", "recent", "discovery", "similarity_artist", "similarity_album", "random", "refill", "rotation"]
+        order = [
+            "favorite", "forgotten_favorite", "recent", "discovery",
+            "similarity", "similarity_artist", "similarity_album",
+            "play_count", "random", "refill", "rotation",
+        ]
         comp = stats.final_composition
         frows = [(k, comp[k]) for k in order if k in comp] + [(k, v) for k, v in comp.items() if k not in order]
         self.strat_table.setRowCount(len(frows))
         for i, (k, c) in enumerate(frows):
-            self.strat_table.setItem(i, 0, QTableWidgetItem(tr(mmap.get(k, TKey.STRAT_METHOD_OTHER))))
+            self.strat_table.setItem(
+                i, 0, QTableWidgetItem(tr(self.source_label_key(k, stats.preset)))
+            )
             item = QTableWidgetItem(str(c)); item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter); self.strat_table.setItem(i, 1, item)
