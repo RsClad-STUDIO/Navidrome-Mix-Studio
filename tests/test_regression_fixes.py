@@ -591,7 +591,7 @@ class RegressionFixTests(unittest.TestCase):
         self.assertEqual(len(final), 5)
         self.assertEqual(len(refilled), 4)
 
-    def test_forgotten_mix_does_not_refill_never_played_tracks(self):
+    def test_forgotten_mix_refills_with_confirmed_unplayed_tracks_as_fallback(self):
         existing = Song(
             id="forgotten-existing",
             title="Forgotten Existing",
@@ -638,8 +638,8 @@ class RegressionFixTests(unittest.TestCase):
             history_empty=True,
         )
 
-        self.assertEqual(final, [existing])
-        self.assertEqual(refilled, [])
+        self.assertEqual(final, [existing, unplayed])
+        self.assertEqual(refilled, [unplayed])
 
     def test_navidrome_history_listing_is_explicitly_unsupported(self):
         client = NavidromeClient("http://example.test", "user", "pass")
@@ -824,76 +824,81 @@ class RegressionFixTests(unittest.TestCase):
 
 
 
-    def test_forgotten_strategy_requires_known_last_played_age(self):
-        from engine.strategies.forgotten_strategy import ForgottenStrategy
-
-        strategy = ForgottenStrategy()
-        favorite = Song(
-            id="favorite", title="Favorite", artist="A", starred=True,
-            play_count=0,
-        )
-        played_non_favorite = Song(
-            id="played", title="Played", artist="B", play_count=1,
-        )
-        favorite_score = MusicScore(
-            song_id=favorite.id, title=favorite.title, artist=favorite.artist,
-            song=favorite, play_count=0,
-        )
-        non_favorite_score = MusicScore(
-            song_id=played_non_favorite.id, title=played_non_favorite.title,
-            artist=played_non_favorite.artist, song=played_non_favorite,
-            play_count=1,
-        )
-        self.assertFalse(strategy.is_eligible(favorite_score, {}))
-        self.assertFalse(strategy.is_eligible(non_favorite_score, {}))
-
-    def test_forgotten_strategy_enforces_age_boundaries_and_play_count(self):
+    def test_forgotten_strategy_ranks_known_dates_then_unknown_metadata(self):
         from engine.strategies.forgotten_strategy import ForgottenStrategy
 
         strategy = ForgottenStrategy()
 
-        def make_score(song_id, starred=False, play_count=1):
+        def make_score(song_id, play_count, *, starred=False, known=True):
             song = Song(
                 id=song_id, title=song_id, artist=song_id,
                 starred=starred, play_count=play_count,
+                play_count_known=known,
             )
             return MusicScore(
                 song_id=song_id, title=song.title, artist=song.artist,
                 song=song, play_count=play_count,
             )
 
-        favorite = make_score("favorite", starred=True, play_count=0)
-        non_favorite = make_score("non-favorite", play_count=1)
-        never_played = make_score("never-played", play_count=0)
-        self.assertFalse(strategy.is_eligible(favorite, {"favorite": 30}))
-        self.assertTrue(strategy.is_eligible(favorite, {"favorite": 31}))
-        self.assertFalse(strategy.is_eligible(non_favorite, {"non-favorite": 60}))
-        self.assertTrue(strategy.is_eligible(non_favorite, {"non-favorite": 61}))
-        self.assertFalse(strategy.is_eligible(never_played, {"never-played": 90}))
+        scores = [
+            make_score("unknown-metadata", 0, known=False),
+            make_score("unknown-date-zero", 0),
+            make_score("unknown-date-played-5", 5),
+            make_score("known-recent", 2),
+            make_score("known-old-more-played", 8),
+            make_score("known-old-less-played", 1, starred=True),
+            make_score("unknown-date-played-2", 2),
+        ]
+        days_map = {
+            "known-recent": 12,
+            "known-old-more-played": 90,
+            "known-old-less-played": 90,
+        }
+        context = {}
+        selected = strategy.generate(scores, days_map, 10, [], context)
+        self.assertEqual(
+            [song.id for song in selected],
+            [
+                "known-old-less-played",
+                "known-old-more-played",
+                "known-recent",
+                "unknown-date-played-2",
+                "unknown-date-played-5",
+                "unknown-date-zero",
+                "unknown-metadata",
+            ],
+        )
+        self.assertEqual(
+            context["forgotten_diagnostics"]["unknown_playback_metadata"], 1
+        )
 
-    def test_forgotten_refill_does_not_use_unknown_last_played_tracks(self):
-        existing = Song(
-            id="existing", title="Existing", artist="Existing Artist",
-            album="Existing Album", starred=True, play_count=2,
-        )
-        unknown_old_favorite = Song(
-            id="unknown-old", title="Unknown Old", artist="Unknown Artist",
-            album="Unknown Album", starred=True, play_count=2,
-        )
+    def test_forgotten_refill_uses_same_order_and_includes_unknown_metadata_fallbacks(self):
+        songs = [
+            Song(
+                id=f"forgotten-{index}", title=f"Track {index}",
+                artist=f"Artist {index}", album=f"Album {index}",
+                play_count=count, play_count_known=known,
+            )
+            for index, count, known in [
+                (0, 0, False), (1, 0, True), (2, 4, True), (3, 1, True),
+            ]
+        ]
         scores = [
             MusicScore(
                 song_id=song.id, title=song.title, artist=song.artist,
                 album=song.album, play_count=song.play_count, song=song,
-                total_score=100.0 - index,
+                total_score=float(100 - index),
             )
-            for index, song in enumerate([existing, unknown_old_favorite])
+            for index, song in enumerate(songs)
         ]
         final, refilled = RefillEngine.refill(
-            [existing], scores, 2, "Forgotten Favorites", {},
-            filter_config={},
+            [], scores, 4, "Forgotten Favorites", {}, filter_config={},
         )
-        self.assertEqual(final, [existing])
-        self.assertEqual(refilled, [])
+        self.assertEqual(
+            [song.id for song in final],
+            ["forgotten-3", "forgotten-2", "forgotten-1", "forgotten-0"],
+        )
+        self.assertEqual(refilled, final)
 
     def test_candidate_utilization_uses_matching_top_pool_population(self):
         from engine.reporting.statistics_collector import StatisticsCollector
