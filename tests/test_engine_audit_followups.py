@@ -266,11 +266,18 @@ class EngineAuditFollowupTests(unittest.TestCase):
             "strategy.method.play_count",
         )
 
-    def test_album_diversity_display_uses_mix_capacity_not_library_pool_size(self):
+    def test_diversity_display_uses_mix_capacity_not_library_pool_or_requested_limit(self):
         stats = SimpleNamespace(
-            diversity=SimpleNamespace(unique_albums=8, total_albums=10),
+            diversity=SimpleNamespace(
+                unique_artists=7,
+                total_artists=9,
+                unique_albums=8,
+                total_albums=10,
+            ),
             pool_count=6000,
+            limit=25,
         )
+        self.assertEqual(ReportTab.format_artist_diversity(stats), "(7 / 9)")
         self.assertEqual(ReportTab.format_album_diversity(stats), "(8 / 10)")
 
     def test_live_filter_does_not_exclude_long_non_live_tracks(self):
