@@ -66,10 +66,19 @@ class Song:
                 last_played = None
 
         raw_play_count = data.get("playCount")
-        try:
-            play_count = int(raw_play_count or 0)
-        except (TypeError, ValueError):
-            play_count = 0
+        play_count = 0
+        play_count_known = False
+        if raw_play_count is not None and not isinstance(raw_play_count, bool):
+            try:
+                parsed_play_count = int(raw_play_count)
+                if isinstance(raw_play_count, float) and not raw_play_count.is_integer():
+                    raise ValueError("playCount must be an integer")
+                if parsed_play_count < 0:
+                    raise ValueError("playCount cannot be negative")
+                play_count = parsed_play_count
+                play_count_known = True
+            except (TypeError, ValueError, OverflowError):
+                pass
 
         try:
             bpm = int(data["bpm"]) if data.get("bpm") is not None else None
@@ -86,7 +95,7 @@ class Song:
             starred=starred,
             duration=int(data.get("duration", 0) or 0),
             last_played=last_played,
-            play_count_known="playCount" in data and raw_play_count is not None,
+            play_count_known=play_count_known,
             artist_id=str(data["artistId"]) if data.get("artistId") is not None else None,
             album_id=str(data["albumId"]) if data.get("albumId") is not None else None,
             album_artist=data.get("albumArtist"),
