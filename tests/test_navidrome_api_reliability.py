@@ -114,6 +114,19 @@ class NavidromeApiReliabilityTests(unittest.TestCase):
         self.assertIn(("songId", "one"), kwargs["data"])
         self.assertIn(("songId", "two"), kwargs["data"])
         self.assertNotIn("api-key", args[0])
+        self.assertIn(("u", "user"), kwargs["data"])
+        self.assertIn(("p", "api-key"), kwargs["data"])
+
+    def test_playlist_update_uses_post_with_playlist_id(self):
+        payload = {"subsonic-response": {"status": "ok"}}
+        with patch("api.navidrome_client.requests.post") as post:
+            post.return_value.raise_for_status.return_value = None
+            post.return_value.json.return_value = payload
+            result = self.client.update_playlist("playlist-9", "Daily Mix", ["one"])
+        self.assertEqual(result, {"id": "playlist-9", "name": "Daily Mix"})
+        post.assert_called_once()
+        self.assertIn(("playlistId", "playlist-9"), post.call_args.kwargs["data"])
+        self.assertIn(("songId", "one"), post.call_args.kwargs["data"])
 
     def test_open_subsonic_extension_selects_sonic_similarity(self):
         self.client._request = Mock(side_effect=[
