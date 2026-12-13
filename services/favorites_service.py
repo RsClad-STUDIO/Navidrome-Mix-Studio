@@ -66,6 +66,44 @@ class FavoritesService:
             f"{len(self._starred_artist_names)} artists, {len(self._starred_album_names)} albums."
         )
 
+    @property
+    def similarity_lookup_enabled(self) -> bool:
+        """Sonic similarity is opt-in by server capability, not a hard dependency."""
+        return callable(getattr(self._client, "get_open_subsonic_extensions", None)) and callable(
+            getattr(self._client, "get_similar_songs", None)
+        )
+
+    def get_similar_song_ids(
+        self, seed_song_ids: list[str], seed_limit: int = 3, count: int = 20
+    ) -> Set[str]:
+        """Fetch optional sonic neighbors only when the server advertises the extension."""
+        if not self.similarity_lookup_enabled or not seed_song_ids:
+            return set()
+
+        try:
+            extensions = self._client.get_open_subsonic_extensions()
+        except Exception as exc:
+            self._logger.debug("Could not detect similarity extensions: %s", exc)
+            return set()
+
+        if "sonicSimilarity" not in extensions:
+            return set()
+
+        similar_ids: Set[str] = set()
+        for seed_id in seed_song_ids[:seed_limit]:
+            try:
+                for item in self._client.get_similar_songs(seed_id, count=count):
+                    song_id = item.get("id")
+                    if song_id:
+                        similar_ids.add(str(song_id))
+            except Exception as exc:
+                self._logger.warning(
+                    "Optional similar-track lookup failed for %s: %s",
+                    seed_id,
+                    exc,
+                )
+        return similar_ids
+
     def is_song_favorite(self, song_id: str) -> bool:
         return song_id in self._starred_song_ids
 
