@@ -109,6 +109,19 @@ class ApplicationConnectionSwitchTests(unittest.TestCase):
         old_scheduler.stop.assert_called_once_with()
         app._context.replace_connection_services.assert_not_called()
 
+    def test_application_shutdown_closes_current_client_session(self):
+        app = Application.__new__(Application)
+        app._main_window = Mock()
+        app._client = Mock()
+        app._scheduler_service = Mock()
+        app._qapp = Mock()
+        app._qapp.exec.return_value = 0
+
+        self.assertEqual(app.run(), 0)
+
+        app._scheduler_service.stop.assert_called_once_with()
+        app._client.close.assert_called_once_with()
+
 
 if __name__ == "__main__":
     unittest.main()
