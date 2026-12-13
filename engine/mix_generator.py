@@ -65,10 +65,17 @@ class MixGenerator:
 
         history = self._history_service.fetch_history(size=2000)
         days_map = self._history_service.prepare_context(history, all_songs, now)
-        history_fetch_succeeded = bool(
-            getattr(self._history_service, "last_fetch_succeeded", False)
+        # Navidrome's supported Subsonic API does not expose a playback-history
+        # listing. Use per-track search3 metadata as the authoritative source.
+        # An unavailable history endpoint is never interpreted as an empty history.
+        playback_metadata_available = bool(all_songs) and all(
+            getattr(song, "play_count_known", False) for song in all_songs
         )
-        history_is_empty = history_fetch_succeeded and not history
+        history_fetch_succeeded = playback_metadata_available
+        history_is_empty = playback_metadata_available and all(
+            song.play_count == 0 and song.last_played is None
+            for song in all_songs
+        )
 
         adaptive_mode = bool(kwargs.get("adaptive_mode", True))
         clean_pool, scored_list, rotation_history = self._pipeline.execute(
@@ -80,27 +87,10 @@ class MixGenerator:
             adaptive_mode=adaptive_mode,
         )
 
-        # 検索欄が空なら従来どおり全候補を使用します。
-        # 入力がある場合は曲名・アーティスト名・アルバム名の部分一致で候補を限定します。
+        # search3の結果を検索結果の正本として扱う。
+        # Navidrome独自の単語先頭一致・多言語検索をローカル部分一致で
+        # 再判定すると、APIが返した正当な候補を誤って除外するため再フィルターしない。
         query = " ".join(raw_query.casefold().split())
-        if query:
-            def matches_query(song: Song) -> bool:
-                searchable = " ".join(
-                    str(value or "")
-                    for value in (song.title, song.artist, song.album)
-                ).casefold()
-                return query in searchable
-
-            clean_pool = [song for song in clean_pool if matches_query(song)]
-            matching_ids = {song.id for song in clean_pool}
-            scored_list = [
-                music_score for music_score in scored_list
-                if music_score.song_id in matching_ids
-            ]
-            self._logger.info(
-                "Search filter applied: query=%r, candidates=%s",
-                query, len(clean_pool)
-            )
 
         library_count = len(clean_pool)
         favorite_ratio = (
