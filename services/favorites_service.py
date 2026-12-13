@@ -39,7 +39,9 @@ class FavoritesService:
                 return
 
         self._logger.info("Syncing Favorites from Navidrome API...")
-        starred = self._client.get_starred()
+        # Failed requests must not be cached as a valid empty Favorites set.
+        # Existing in-memory/cache data is left untouched when strict fetch fails.
+        starred = self._client.get_starred(raise_on_error=True)
 
         songs = [str(s.get("id")) for s in starred.get("song", []) if s.get("id")]
         artists = [s.get("name") for s in starred.get("artist", []) if s.get("name")]
