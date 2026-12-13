@@ -19,6 +19,7 @@ class Song:
     duration: int = 0
     last_played: Optional[datetime] = None
     play_count_known: bool = True
+    similarity_hint: bool = False
     artist_id: Optional[str] = None
     album_id: Optional[str] = None
     album_artist: Optional[str] = None
