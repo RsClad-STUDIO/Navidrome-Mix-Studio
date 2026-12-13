@@ -243,6 +243,19 @@ class NavidromeApiReliabilityTests(unittest.TestCase):
         self.assertEqual(song.play_count, 0)
         self.assertFalse(song.play_count_known)
 
+    def test_invalid_play_count_values_are_marked_unknown_not_confirmed_zero(self):
+        invalid_values = ("not-a-number", -1, 1.5, True)
+        for value in invalid_values:
+            with self.subTest(value=value):
+                song = Song.from_dict({
+                    "id": "song-invalid",
+                    "title": "Track",
+                    "artist": "Artist",
+                    "playCount": value,
+                })
+                self.assertEqual(song.play_count, 0)
+                self.assertFalse(song.play_count_known)
+
 
 if __name__ == "__main__":
     unittest.main()
