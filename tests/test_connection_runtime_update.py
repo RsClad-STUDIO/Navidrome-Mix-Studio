@@ -3,7 +3,12 @@ import unittest
 from unittest.mock import Mock, patch
 
 from api.navidrome_client import NavidromeClient
-from core.app import Application
+try:
+    from core.app import Application
+except ImportError as exc:
+    if "libEGL.so.1" not in str(exc):
+        raise
+    Application = None
 from core.context import AppContext
 
 
@@ -39,6 +44,7 @@ class AppContextConnectionTests(unittest.TestCase):
             self.assertIs(getattr(context, property_name), services[property_name])
 
 
+@unittest.skipIf(Application is None, "Qt GUI system libraries are unavailable")
 class ApplicationConnectionSwitchTests(unittest.TestCase):
     def _make_application(self):
         app = Application.__new__(Application)
