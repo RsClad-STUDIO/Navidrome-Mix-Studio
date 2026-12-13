@@ -127,9 +127,9 @@ class NavidromeClient:
             self._logger.warning("Failed HTTP request to %s: %s", endpoint, e)
             return {}
 
-    def get_starred(self) -> dict[str, Any]:
-        """お気に入り（スター付き）データ（曲、アルバム、アーティスト）を取得します。"""
-        res = self._request("getStarred")
+    def get_starred(self, *, raise_on_error: bool = False) -> dict[str, Any]:
+        """お気に入りを取得します。strict時は取得失敗を空データに変換しません。"""
+        res = self._request("getStarred", raise_on_error=raise_on_error)
         starred = res.get("starred") or {}
         return {
             key: self._as_list(starred.get(key))
@@ -169,21 +169,47 @@ class NavidromeClient:
         artists.extend(direct_entries)
         return artists
 
-    def get_albums(self, size: int = 500) -> list[dict[str, Any]]:
-        """getAlbumList2から指定件数のアルバム一覧を取得する。"""
-        if size <= 0:
+    def get_albums(self, size: int | None = None) -> list[dict[str, Any]]:
+        """getAlbumList2をページングしてアルバムを取得する。size=Noneなら全件。"""
+        if size is not None and size <= 0:
             return []
 
-        response = self._request(
-            "getAlbumList2",
-            {
-                "type": "alphabeticalByName",
-                "size": str(size),
-                "offset": "0",
-            },
-        )
-        albums = (response.get("albumList2") or {}).get("album") or []
-        return [albums] if isinstance(albums, dict) else albums
+        page_size = 500
+        offset = 0
+        albums: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+
+        while size is None or len(albums) < size:
+            request_size = page_size if size is None else min(page_size, size - len(albums))
+            response = self._request(
+                "getAlbumList2",
+                {
+                    "type": "alphabeticalByName",
+                    "size": str(request_size),
+                    "offset": str(offset),
+                },
+                raise_on_error=True,
+            )
+            page = (response.get("albumList2") or {}).get("album") or []
+            if isinstance(page, dict):
+                page = [page]
+            if not page:
+                break
+
+            added = 0
+            for album in page:
+                album_id = str(album.get("id", ""))
+                if not album_id or album_id not in seen_ids:
+                    albums.append(album)
+                    if album_id:
+                        seen_ids.add(album_id)
+                    added += 1
+            if added == 0:
+                raise RuntimeError("Navidrome getAlbumList2 pagination did not advance.")
+            offset += len(page)
+            if len(page) < request_size:
+                break
+        return albums
 
     def search_songs(
         self,
@@ -216,6 +242,8 @@ class NavidromeClient:
                     "query": query,
                     "songCount": str(request_size),
                     "songOffset": str(offset),
+                    "artistCount": "0",
+                    "albumCount": "0",
                 },
                 raise_on_error=True,
             )
@@ -264,91 +292,92 @@ class NavidromeClient:
     def get_history(
         self, count: int = 500, size: int | None = None
     ) -> list[dict[str, Any]]:
-        """履歴を取得。正常な空履歴とAPI取得失敗を区別するため、通信エラーを通知する。"""
-        limit = size if size is not None else count
-        attempts = (
-            ("getRecentPlayed", {"count": str(limit)}, "recentPlayed", "entry"),
-            ("getHistory", {"size": str(limit)}, "history", "item"),
+        """Subsonic互換APIでは再生履歴一覧を取得できないため未サポート。
+
+        再生回数と最終再生日はsearch3の各曲メタデータを利用する。
+        getNowPlayingは現在再生中の情報であり、履歴として扱わない。
+        """
+        raise NotImplementedError(
+            "Navidrome playback-history listing is not available through "
+            "the supported Subsonic API; use song playCount/played metadata."
         )
-        errors = []
-        successful_responses = 0
 
-        for endpoint, params, response_key, entry_key in attempts:
-            try:
-                response = self._request(endpoint, params, raise_on_error=True)
-            except RuntimeError as exc:
-                # Unsupported endpoints may be skipped; other failures mean history
-                # availability cannot be established.
-                if "404" not in str(exc) and "endpoint not found" not in str(exc).lower():
-                    errors.append(str(exc))
-                continue
-
-            successful_responses += 1
-            entries = (response.get(response_key) or {}).get(entry_key, [])
-            normalized = self._as_list(entries)
-            if normalized:
-                return normalized
-
-        if errors:
-            raise RuntimeError("Unable to retrieve playback history: " + "; ".join(errors))
-        if successful_responses == 0:
-            raise RuntimeError("No supported playback-history endpoint could be queried")
-        return []
+    def _post_request(self, endpoint: str, params: list[tuple[str, str]]) -> dict[str, Any]:
+        """フォームURLエンコードPOSTでSubsonic APIを呼び出す。"""
+        if not self.server_url:
+            raise RuntimeError("Navidrome server URL is empty")
+        url = self.server_url + "/rest/" + endpoint
+        form_data = list(self._get_base_params().items()) + params
+        response = requests.post(url, data=form_data, timeout=30)
+        response.raise_for_status()
+        payload = response.json()
+        sub = payload.get("subsonic-response", {})
+        if sub.get("status") != "ok":
+            error = sub.get("error") or {}
+            raise RuntimeError(
+                "Navidrome API Error (" + endpoint + "): "
+                + error.get("message", "Unknown API error")
+            )
+        return sub
 
     def create_playlist(self, name: str, song_ids: list[str]) -> dict[str, Any] | None:
-        """新しいプレイリストを作成します。"""
-        url = f"{self.server_url}/rest/createPlaylist"
-        params_list = [
-            ("u", self.username),
-            ("p", self.password),
-            ("v", "1.16.1"),
-            ("c", "FeishinMixGenerator"),
-            ("f", "json"),
-            ("name", name),
-        ]
-        for sid in song_ids:
-            params_list.append(("songId", sid))
-
+        """フォームPOSTで新しいプレイリストを作成します。"""
+        params = [("name", name)] + [("songId", sid) for sid in song_ids]
         try:
-            resp = requests.get(url, params=params_list, timeout=10)
-            resp.raise_for_status()
-            sub = resp.json().get("subsonic-response", {})
-            if sub.get("status") == "ok":
-                self._logger.info(f"Playlist '{name}' created successfully.")
-                return sub.get("playlist", {})
-            return None
-        except (requests.RequestException, ValueError, TypeError, AttributeError) as e:
-            self._logger.error(f"Error creating playlist: {e}")
+            sub = self._post_request("createPlaylist", params)
+            self._logger.info("Playlist '%s' created successfully.", name)
+            return sub.get("playlist", {})
+        except (requests.RequestException, ValueError, TypeError, AttributeError, RuntimeError) as e:
+            self._logger.error("Error creating playlist: %s", e)
             return None
 
-    def update_playlist(self, playlist_id: str, name: str, song_ids: list[str]) -> dict[str, Any] | None:
-        """既存のプレイリストを更新（上書き）します。"""
-        # Subsonic APIでは createPlaylist に playlistId を渡すと上書きになります
-        url = f"{self.server_url}/rest/createPlaylist"
-        params_list = [
-            ("u", self.username),
-            ("p", self.password),
-            ("v", "1.16.1"),
-            ("c", "FeishinMixGenerator"),
-            ("f", "json"),
-            ("playlistId", playlist_id),
-            ("name", name),
-        ]
-        for sid in song_ids:
-            params_list.append(("songId", sid))
-
+    def update_playlist(
+        self, playlist_id: str, name: str, song_ids: list[str]
+    ) -> dict[str, Any] | None:
+        """フォームPOSTで既存プレイリストを更新します。"""
+        params = [("playlistId", playlist_id), ("name", name)]
+        params.extend(("songId", sid) for sid in song_ids)
         try:
-            resp = requests.get(url, params=params_list, timeout=10)
-            resp.raise_for_status()
-            sub = resp.json().get("subsonic-response", {})
-            if sub.get("status") == "ok":
-                self._logger.info(f"Playlist '{name}' updated successfully.")
-                # 更新時は playlist オブジェクトが返らない場合があるため、statusを見て判定
-                return {"id": playlist_id, "name": name}
+            self._post_request("createPlaylist", params)
+            self._logger.info("Playlist '%s' updated successfully.", name)
+            return {"id": playlist_id, "name": name}
+        except (requests.RequestException, ValueError, TypeError, AttributeError, RuntimeError) as e:
+            self._logger.error("Error updating playlist: %s", e)
             return None
-        except (requests.RequestException, ValueError, TypeError, AttributeError) as e:
-            self._logger.error(f"Error updating playlist: {e}")
-            return None
+
+    def get_open_subsonic_extensions(self) -> set[str]:
+        """サーバーが広告するOpenSubsonic拡張名を取得します。"""
+        response = self._request("getOpenSubsonicExtensions")
+        payload = response.get("openSubsonicExtensions") or {}
+        extensions = payload.get("extension") or []
+        if isinstance(extensions, dict):
+            extensions = [extensions]
+        return {
+            str(extension.get("name"))
+            for extension in extensions
+            if extension.get("name")
+        }
+
+    def get_similar_songs(
+        self, song_id: str, count: int = 20
+    ) -> list[dict[str, Any]]:
+        """利用可能な場合だけ類似曲APIを試す任意機能。"""
+        if not song_id or count <= 0:
+            return []
+        extensions = self.get_open_subsonic_extensions()
+        if "sonicSimilarity" in extensions:
+            response = self._request(
+                "getSonicSimilarTracks",
+                {"id": song_id, "count": str(count)},
+            )
+            payload = response.get("similarTracks") or {}
+        else:
+            response = self._request(
+                "getSimilarSongs2",
+                {"id": song_id, "count": str(count)},
+            )
+            payload = response.get("similarSongs2") or {}
+        return self._as_list(payload.get("song"))
 
     def get_playlists(self) -> list[dict[str, Any]]:
         """プレイリスト一覧を取得します。"""
