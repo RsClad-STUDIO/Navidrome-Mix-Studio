@@ -45,6 +45,13 @@ class ReportTab(QWidget):
         )
 
     @staticmethod
+    def format_artist_diversity(stats) -> str:
+        return (
+            f"({stats.diversity.unique_artists} / "
+            f"{stats.diversity.total_artists})"
+        )
+
+    @staticmethod
     def format_album_diversity(stats) -> str:
         return (
             f"({stats.diversity.unique_albums} / "
@@ -120,8 +127,11 @@ class ReportTab(QWidget):
         self.lbl_time_val.setText(f"{stats.gen_time_ms} ms"); self.lbl_pool_val.setText(str(stats.pool_count)); self.lbl_size_val.setText(str(stats.limit))
 
         lmap = { "Low": TKey.EVAL_LOW, "Moderate": TKey.EVAL_MEDIUM, "High": TKey.EVAL_HIGH, "Excellent": TKey.EVAL_EXCELLENT }
-        self.lbl_art_div_val.setText(f"{tr(lmap.get(stats.diversity.assessment_level, TKey.EVAL_MEDIUM))} ({stats.diversity.unique_artists} / {stats.limit})")
-        self.lbl_alb_div_val.setText(f"({stats.diversity.unique_albums} / {stats.pool_count})")
+        self.lbl_art_div_val.setText(
+            f"{tr(lmap.get(stats.diversity.assessment_level, TKey.EVAL_MEDIUM))} "
+            f"{self.format_artist_diversity(stats)}"
+        )
+        self.lbl_alb_div_val.setText(self.format_album_diversity(stats))
 
         srows = [(tr(TKey.SCORE_METRIC_MAX), stats.scores.highest), (tr(TKey.SCORE_METRIC_AVG), stats.scores.average), (tr(TKey.SCORE_METRIC_MIN), stats.scores.lowest)]
         self.score_table.setRowCount(len(srows))
