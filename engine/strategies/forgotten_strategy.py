@@ -8,41 +8,71 @@ from .strategy_config import ForgottenMixConfig
 
 
 class ForgottenStrategy(BaseStrategy):
-    """
-    Forgotten Favorites 戦略 (再生済みの曲のみに限定):
-    1. お気に入りの中で、30日以上聴いていない曲を最優先。
-    2. お気に入り以外で、再生回数が 1回以上 かつ 60日以上聴いていない曲を補充。
-    """
-    def generate(self, scored_list: list[MusicScore], days_map: dict[str, int], limit: int, clean_pool: list[Song], context: dict[str, Any]) -> list[Song]:
-        raw_candidates = []
-        
-        # --- レイヤー1: 忘れ去られたお気に入り (Starあり) ---
-        forgotten_favs = [
-            ms for ms in scored_list 
-            if ms.song.starred and days_map.get(ms.song_id, 999) > ForgottenMixConfig.RECENT_DAYS_LIMIT
+    """Select previously played tracks whose last-played age is known."""
+
+    @staticmethod
+    def is_eligible(score: MusicScore, days_map: dict[str, int]) -> bool:
+        """Return whether a track meets the Forgotten Favorites age/play rules.
+
+        A missing last-played age is unknown, not evidence that a track is old.
+        For favorites, a known last-played entry itself proves prior playback.
+        Non-favorites must additionally meet the configured play-count minimum.
+        """
+        days_since = days_map.get(score.song_id)
+        if days_since is None:
+            return False
+
+        if score.song.starred:
+            return days_since > ForgottenMixConfig.RECENT_DAYS_LIMIT
+
+        return (
+            score.play_count >= ForgottenMixConfig.PLAY_COUNT_MIN
+            and days_since > ForgottenMixConfig.NON_FAVORITE_DAYS_LIMIT
+        )
+
+    def generate(
+        self,
+        scored_list: list[MusicScore],
+        days_map: dict[str, int],
+        limit: int,
+        clean_pool: list[Song],
+        context: dict[str, Any],
+    ) -> list[Song]:
+        favorite_candidates = [
+            score for score in scored_list
+            if score.song.starred and self.is_eligible(score, days_map)
         ]
-        # 古い順にソート
-        forgotten_favs.sort(key=lambda x: days_map.get(x.song_id, 0), reverse=True)
-        
-        for ms in forgotten_favs[:limit]:
-            ms.song.selection_source = "forgotten_favorite"
-            raw_candidates.append(ms.song)
+        non_favorite_candidates = [
+            score for score in scored_list
+            if not score.song.starred and self.is_eligible(score, days_map)
+        ]
 
-        # --- レイヤー2: 昔聴いたことのある曲 (Starなし・再生数1以上) ---
-        if len(raw_candidates) < limit:
-            needed = limit - len(raw_candidates)
-            # 再生数が1回以上あるものに限定 (ここがポイント)
-            nostalgic_gems = [
-                ms for ms in scored_list 
-                if not ms.song.starred 
-                and ms.play_count >= ForgottenMixConfig.PLAY_COUNT_MIN # 0回は絶対に含めない
-                and days_map.get(ms.song_id, 999) > ForgottenMixConfig.NON_FAVORITE_DAYS_LIMIT
-                and ms.song not in raw_candidates
-            ]
-            nostalgic_gems.sort(key=lambda x: days_map.get(x.song_id, 0), reverse=True)
-            
-            for ms in nostalgic_gems[:needed]:
-                ms.song.selection_source = "recent" # レポート上で Nostalgic Gems になる
-                raw_candidates.append(ms.song)
+        context["forgotten_diagnostics"] = {
+            "scored_tracks": len(scored_list),
+            "unknown_last_played": sum(
+                score.song_id not in days_map for score in scored_list
+            ),
+            "eligible_favorites": len(favorite_candidates),
+            "eligible_non_favorites": len(non_favorite_candidates),
+        }
 
-        return raw_candidates
+        # Prefer forgotten favorites, then fill remaining slots with played
+        # non-favorites. Both groups require a known last-played age.
+        favorite_candidates.sort(
+            key=lambda score: days_map[score.song_id], reverse=True
+        )
+        non_favorite_candidates.sort(
+            key=lambda score: days_map[score.song_id], reverse=True
+        )
+
+        selected = []
+        for score in favorite_candidates[:limit]:
+            score.song.selection_source = "forgotten_favorite"
+            selected.append(score.song)
+
+        remaining = max(0, limit - len(selected))
+        for score in non_favorite_candidates[:remaining]:
+            score.song.selection_source = "recent"
+            selected.append(score.song)
+
+        return selected

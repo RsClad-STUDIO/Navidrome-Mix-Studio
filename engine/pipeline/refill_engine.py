@@ -1,9 +1,11 @@
+import logging
 import random
 
 from engine.filters.album_filter import AlbumFilter
 from engine.filters.artist_filter import ArtistFilter
 from engine.filters.version_filter import VersionFilter
-from engine.strategies.strategy_config import DiscoveryMixConfig, ForgottenMixConfig
+from engine.strategies.forgotten_strategy import ForgottenStrategy
+from engine.strategies.strategy_config import DiscoveryMixConfig
 from models.music_score import MusicScore
 from models.song import Song
 
@@ -47,6 +49,10 @@ class RefillEngine:
         )
         existing_ids = {song.id for song in final_list}
         refilled_list: list[Song] = []
+        forgotten_scanned = 0
+        forgotten_eligible = 0
+        forgotten_rejected_album = 0
+        forgotten_rejected_artist = 0
 
         # Shuffle before the stable score sort: scores stay ranked, while ties
         # no longer inherit the Navidrome API's album/group ordering.
@@ -63,20 +69,20 @@ class RefillEngine:
 
         for music_score in ranked_scores:
             song = music_score.song
-            if song.id in existing_ids or version_filter.is_suppressed(song):
+            if song.id in existing_ids:
+                continue
+            if version_filter.is_suppressed(song):
                 continue
 
             if "Discovery" in preset_name:
                 eligible = not song.starred and music_score.play_count < DiscoveryMixConfig.PLAY_COUNT_THRESHOLD_INITIAL
                 source_tag = "discovery"
             elif "Forgotten" in preset_name:
-                days_unplayed = days_map.get(music_score.song_id, 999)
-                if song.starred:
-                    eligible = days_unplayed > ForgottenMixConfig.RECENT_DAYS_LIMIT
-                    source_tag = "forgotten_favorite"
-                else:
-                    eligible = music_score.play_count >= ForgottenMixConfig.PLAY_COUNT_MIN and days_unplayed > ForgottenMixConfig.NON_FAVORITE_DAYS_LIMIT
-                    source_tag = "recent"
+                forgotten_scanned += 1
+                eligible = ForgottenStrategy.is_eligible(music_score, days_map)
+                source_tag = (
+                    "forgotten_favorite" if song.starred else "recent"
+                )
             else:
                 # Bootstrap never-played tracks only when complete per-track
                 # playback metadata is available. An unsupported/failed history
@@ -99,13 +105,19 @@ class RefillEngine:
 
             if not eligible:
                 continue
+            if "Forgotten" in preset_name:
+                forgotten_eligible += 1
 
             # Reject a refill candidate if it would displace an existing selection.
             trial_list = final_list + [song]
             trial_ids = [item.id for item in trial_list]
             if [item.id for item in album_filter.apply(trial_list)] != trial_ids:
+                if "Forgotten" in preset_name:
+                    forgotten_rejected_album += 1
                 continue
             if [item.id for item in artist_filter.apply(trial_list)] != trial_ids:
+                if "Forgotten" in preset_name:
+                    forgotten_rejected_artist += 1
                 continue
 
             song.selection_source = source_tag
@@ -114,5 +126,16 @@ class RefillEngine:
             existing_ids.add(song.id)
             if len(final_list) >= limit:
                 break
+
+        if "Forgotten" in preset_name:
+            logging.getLogger(__name__).info(
+                "Forgotten refill: scanned=%d eligible=%d "
+                "rejected_album=%d rejected_artist=%d added=%d",
+                forgotten_scanned,
+                forgotten_eligible,
+                forgotten_rejected_album,
+                forgotten_rejected_artist,
+                len(refilled_list),
+            )
 
         return final_list, refilled_list

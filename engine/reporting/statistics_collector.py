@@ -35,25 +35,47 @@ class StatisticsCollector:
         # refill_counts: 補充された曲の内訳
         refill_counts = Counter(getattr(s, "selection_source", "discovery") for s in refill_songs)
         
-        # 統計用プールの定義 (Top 300)
+        # Candidate and adopted counts must use the same Top 300 population.
         top_pool = scored_list[:300]
-        final_scores = sorted([ms.total_score for ms in scored_list if ms.song in final_songs], reverse=True)
+        initial_ids = {song.id for song in filtered_songs}
+        top_pool_ids = {score.song_id for score in top_pool}
+        selected_albums = {song.album for song in filtered_songs}
+        selected_artists = {song.artist for song in filtered_songs}
+        final_ids = {song.id for song in final_songs}
+        final_scores = sorted(
+            [ms.total_score for ms in scored_list if ms.song_id in final_ids],
+            reverse=True,
+        )
 
-        # 2. 利用率 (Utilization) の計算
-        # 補充曲を含めず、戦略による初期選出分だけを利用率の分子にする。
-        def make_util(label, cand_count, used_count):
-            # 候補数を超えて採用することは理論上ないため、安全のために min をとる
-            actual_used = min(used_count, cand_count)
-            ratio = (actual_used / cand_count * 100) if cand_count > 0 else 0.0
-            return UtilizationRow(label, cand_count, actual_used, ratio)
+        def make_util(label, predicate):
+            candidates = sum(1 for score in top_pool if predicate(score))
+            used = sum(
+                1 for score in top_pool
+                if score.song_id in initial_ids and predicate(score)
+            )
+            ratio = used / candidates * 100 if candidates else 0.0
+            return UtilizationRow(label, candidates, used, ratio)
 
         util_list = [
-            make_util("Favorite", len([ms for ms in top_pool if ms.song.starred]), strat_counts["favorite"]),
-            make_util("Recent", len([ms for ms in top_pool if ms.song_id in days_map and days_map[ms.song_id] <= 14]), strat_counts["recent"]),
-            make_util("High PlayCount", len([ms for ms in top_pool if ms.play_count >= 50]), strat_counts["play_count"]),
-            make_util("Album Candidates", len([ms for ms in top_pool if ms.album in {s.album for s in filtered_songs}]), strat_counts.get("similarity_album", 0)),
-            make_util("Artist Candidates", len([ms for ms in top_pool if ms.artist in {s.artist for s in filtered_songs}]), strat_counts.get("similarity", 0) + strat_counts.get("similarity_artist", 0))
+            make_util("Favorite", lambda score: score.song.starred),
+            make_util(
+                "Recent",
+                lambda score: (
+                    score.song_id in days_map
+                    and days_map[score.song_id] <= 14
+                ),
+            ),
+            make_util("High PlayCount", lambda score: score.play_count >= 50),
+            make_util(
+                "Album Candidates",
+                lambda score: score.album in selected_albums,
+            ),
+            make_util(
+                "Artist Candidates",
+                lambda score: score.artist in selected_artists,
+            ),
         ]
+        top_pool_used = len(initial_ids.intersection(top_pool_ids))
 
         # 3. Confidence 計算 (不確実性による減点方式)
         refill_total = len(refill_songs)
@@ -117,5 +139,7 @@ class StatisticsCollector:
             refill_sources=dict(refill_counts),
             strat_composition=dict(strat_counts),
             final_composition=dict(final_counts),
-            disc_stats=context.get("disc_stats", {})
+            disc_stats=context.get("disc_stats", {}),
+            top_pool_used=top_pool_used,
+            top_pool_size=len(top_pool),
         )

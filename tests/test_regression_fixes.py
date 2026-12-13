@@ -16,8 +16,10 @@ from engine.pipeline.purge_engine import PurgeEngine
 from engine.pipeline.refill_engine import RefillEngine
 from engine.pipeline.rotation_calculator import RotationCalculator
 from engine.reporting.report_formatter import ReportFormatter
+from engine.reporting.statistics_collector import StatisticsCollector
 from engine.scoring.calculator import ScoringCalculator
 from engine.strategies.daily_strategy import DailyStrategy
+from engine.strategies.forgotten_strategy import ForgottenStrategy
 from models.history import HistoryEntry
 from models.music_score import MusicScore
 from models.song import Song
@@ -822,6 +824,106 @@ class RegressionFixTests(unittest.TestCase):
             self.assertTrue(first._storage_path.exists())
             self.assertTrue(second._storage_path.exists())
 
+
+
+    def test_forgotten_strategy_requires_known_last_played_age(self):
+        strategy = ForgottenStrategy()
+        favorite = Song(
+            id="favorite", title="Favorite", artist="A", starred=True,
+            play_count=0,
+        )
+        played_non_favorite = Song(
+            id="played", title="Played", artist="B", play_count=1,
+        )
+        unknown_favorite = MusicScore(
+            song_id=favorite.id, title=favorite.title, artist=favorite.artist,
+            song=favorite, play_count=0,
+        )
+        unknown_non_favorite = MusicScore(
+            song_id=played_non_favorite.id, title=played_non_favorite.title,
+            artist=played_non_favorite.artist, song=played_non_favorite,
+            play_count=1,
+        )
+        self.assertFalse(strategy.is_eligible(unknown_favorite, {}))
+        self.assertFalse(strategy.is_eligible(unknown_non_favorite, {}))
+
+    def test_forgotten_strategy_enforces_age_boundaries_and_play_count(self):
+        strategy = ForgottenStrategy()
+        def score(song_id, starred=False, play_count=1):
+            song = Song(
+                id=song_id, title=song_id, artist=song_id,
+                starred=starred, play_count=play_count,
+            )
+            return MusicScore(
+                song_id=song_id, title=song.title, artist=song.artist,
+                song=song, play_count=play_count,
+            )
+
+        favorite = score("favorite", starred=True, play_count=0)
+        non_favorite = score("non-favorite", play_count=1)
+        never_played = score("never-played", play_count=0)
+        self.assertFalse(strategy.is_eligible(favorite, {"favorite": 30}))
+        self.assertTrue(strategy.is_eligible(favorite, {"favorite": 31}))
+        self.assertFalse(strategy.is_eligible(non_favorite, {"non-favorite": 60}))
+        self.assertTrue(strategy.is_eligible(non_favorite, {"non-favorite": 61}))
+        self.assertFalse(strategy.is_eligible(never_played, {"never-played": 90}))
+
+    def test_forgotten_refill_does_not_use_unknown_last_played_tracks(self):
+        existing = Song(
+            id="existing", title="Existing", artist="Existing Artist",
+            album="Existing Album", starred=True, play_count=2,
+        )
+        unknown_old_favorite = Song(
+            id="unknown-old", title="Unknown Old", artist="Unknown Artist",
+            album="Unknown Album", starred=True, play_count=2,
+        )
+        scores = [
+            MusicScore(
+                song_id=song.id, title=song.title, artist=song.artist,
+                album=song.album, play_count=song.play_count, song=song,
+                total_score=100.0 - index,
+            )
+            for index, song in enumerate([existing, unknown_old_favorite])
+        ]
+        final, refilled = RefillEngine.refill(
+            [existing], scores, 2, "Forgotten Favorites", {},
+            filter_config={},
+        )
+        self.assertEqual(final, [existing])
+        self.assertEqual(refilled, [])
+
+    def test_candidate_utilization_uses_matching_top_pool_population(self):
+        songs = []
+        scores = []
+        for index in range(305):
+            song = Song(
+                id=f"song-{index}",
+                title=f"Track {index}",
+                artist=f"Artist {index}",
+                album=f"Album {index}",
+                starred=index < 10,
+                play_count=50 if index < 5 else 0,
+            )
+            songs.append(song)
+            scores.append(MusicScore(
+                song_id=song.id, title=song.title, artist=song.artist,
+                album=song.album, play_count=song.play_count, song=song,
+                total_score=float(305 - index),
+            ))
+
+        initial = [songs[0], songs[1], songs[301]]
+        data = StatisticsCollector().collect(
+            "Daily Mix", 3, songs, songs, scores, initial, initial, [],
+            {}, {}, 0, {},
+        )
+        utilization = {row.label: row for row in data.utilization}
+        self.assertEqual(utilization["Favorite"].candidates, 10)
+        self.assertEqual(utilization["Favorite"].used, 2)
+        self.assertEqual(utilization["Favorite"].ratio, 20.0)
+        self.assertEqual(utilization["High PlayCount"].candidates, 5)
+        self.assertEqual(utilization["High PlayCount"].used, 1)
+        self.assertEqual(data.top_pool_used, 2)
+        self.assertEqual(data.top_pool_size, 300)
 
 if __name__ == "__main__":
     unittest.main()

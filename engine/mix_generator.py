@@ -111,6 +111,16 @@ class MixGenerator:
         raw_candidates = strategy.generate(
             scored_list, days_map, limit * 2, clean_pool, context
         )
+        if "Forgotten" in preset_name:
+            diagnostics = context.get("forgotten_diagnostics", {})
+            self._logger.info(
+                "Forgotten eligibility: tracks=%d unknown_last_played=%d "
+                "eligible_favorites=%d eligible_non_favorites=%d",
+                diagnostics.get("scored_tracks", len(scored_list)),
+                diagnostics.get("unknown_last_played", 0),
+                diagnostics.get("eligible_favorites", 0),
+                diagnostics.get("eligible_non_favorites", 0),
+            )
 
         available_album_count = len({
             song.album or "Unknown Album" for song in clean_pool
@@ -129,6 +139,15 @@ class MixGenerator:
         all_filtered = div_engine.apply(unique_candidates)
 
         strat_songs = all_filtered[:limit]
+        if "Forgotten" in preset_name:
+            self._logger.info(
+                "Forgotten selection stages: raw=%d unique=%d "
+                "after_diversity=%d initial=%d",
+                len(raw_candidates),
+                len(unique_candidates),
+                len(all_filtered),
+                len(strat_songs),
+            )
         final_songs, refill_songs = self._refill_engine.refill(
             strat_songs,
             scored_list,

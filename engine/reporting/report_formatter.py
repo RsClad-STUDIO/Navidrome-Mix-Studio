@@ -52,13 +52,17 @@ class ReportFormatter:
         for row in data.utilization:
             res.append(f"{row.label:<20} : {row.candidates:>4} / {row.used:<3} ({row.ratio:>5.1f}%)")
         
-        top_pool_size = min(300, data.pool_count)
+        top_pool_size = getattr(
+            data, "top_pool_size", min(300, data.pool_count)
+        )
+        top_pool_used = getattr(data, "top_pool_used", data.strat_initial_count)
         eff = (
-            data.strat_initial_count / top_pool_size * 100
+            top_pool_used / top_pool_size * 100
             if top_pool_size > 0 else 0.0
         )
         res.append(
-            f"{'Top Pool Used':<20} : {data.strat_initial_count:>3} songs ({eff:>5.1f}%)"
+            f"{'Top Pool Used':<20} : {top_pool_used:>3} / "
+            f"{top_pool_size:<3} ({eff:>5.1f}%)"
         )
         res.append("")
 
