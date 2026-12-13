@@ -25,6 +25,7 @@ from services.preset_service import PresetService
 from services.scheduler_service import SchedulerService
 from services.translation import TranslationManager
 
+
 class Application:
     """アプリケーションの初期化および実行を管理するクラス。"""
 

@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from api.navidrome_client import NavidromeClient
+
 try:
     from core.app import Application
 except ImportError as exc:

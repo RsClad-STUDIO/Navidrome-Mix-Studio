@@ -1,7 +1,6 @@
 import math
 import random
 
-
 from models.song import Song
 
 

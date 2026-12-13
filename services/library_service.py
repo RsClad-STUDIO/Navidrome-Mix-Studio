@@ -2,7 +2,6 @@
 
 import logging
 
-
 from api.navidrome_client import NavidromeClient
 from models.album import Album
 from models.artist import Artist
