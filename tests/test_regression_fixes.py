@@ -66,6 +66,34 @@ class RegressionFixTests(unittest.TestCase):
             [call.args[0] for call in client._request.call_args_list],
         )
 
+    def test_playback_metadata_distinguishes_empty_and_unknown_history(self):
+        known_unplayed = [
+            Song(id="one", title="One", artist="A", play_count=0),
+            Song(id="two", title="Two", artist="B", play_count=0),
+        ]
+        self.assertEqual(
+            MixGenerator._playback_metadata_status(known_unplayed),
+            (True, True),
+        )
+
+        played = Song(
+            id="played", title="Played", artist="C", play_count=2
+        )
+        self.assertEqual(
+            MixGenerator._playback_metadata_status([known_unplayed[0], played]),
+            (True, False),
+        )
+
+        unknown = Song(
+            id="unknown", title="Unknown", artist="D",
+            play_count=0, play_count_known=False,
+        )
+        self.assertEqual(
+            MixGenerator._playback_metadata_status([unknown]),
+            (False, False),
+        )
+        self.assertEqual(MixGenerator._playback_metadata_status([]), (False, False))
+
     def test_candidate_generator_preserves_all_favorites_and_deduplicates_ids(self):
         songs = [
             Song(id="fav-1", title="Favorite", artist="A"),
