@@ -107,6 +107,18 @@ class NavidromeApiReliabilityTests(unittest.TestCase):
             "getSonicSimilarTracks",
         )
 
+    def test_similarity_lookup_is_skipped_without_advertised_extension(self):
+        client = NavidromeClient("https://navidrome.example", "user", "key")
+        client.get_open_subsonic_extensions = Mock(return_value={"formPost"})
+        client.get_similar_songs = Mock(return_value=[{"id": "should-not-be-used"}])
+        favorites = FavoritesService(client)
+
+        self.assertEqual(
+            favorites.get_similar_song_ids(["favorite-seed"]),
+            set(),
+        )
+        client.get_similar_songs.assert_not_called()
+
     def test_candidate_pipeline_uses_sonic_similarity_when_advertised(self):
         client = NavidromeClient("https://navidrome.example", "user", "key")
         client.get_open_subsonic_extensions = Mock(
