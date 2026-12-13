@@ -24,6 +24,7 @@ class MusicScore:
     recency_score: float = 0.0
     popularity_score: float = 0.0
     favorite_score: float = 0.0
+    similarity_score: float = 0.0
     random_score: float = 0.0
 
     # ScoringCalculatorの合計点をRotationCalculatorが補正する。
