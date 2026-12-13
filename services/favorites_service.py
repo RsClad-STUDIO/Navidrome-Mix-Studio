@@ -3,7 +3,6 @@
 import hashlib
 import logging
 
-
 from api.navidrome_client import NavidromeClient
 from cache.cache_manager import CacheManager
 

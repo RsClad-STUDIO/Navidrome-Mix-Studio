@@ -1,6 +1,5 @@
 import random
 
-
 from engine.filters.album_filter import AlbumFilter
 from engine.filters.artist_filter import ArtistFilter
 from engine.filters.version_filter import VersionFilter

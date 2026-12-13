@@ -3,7 +3,6 @@ import random
 import time
 from datetime import datetime
 
-
 from engine.factory.strategy_factory import StrategyFactory
 from engine.filters.diversity_engine import DiversityEngine
 from engine.pipeline.candidate_pipeline import CandidatePipeline
