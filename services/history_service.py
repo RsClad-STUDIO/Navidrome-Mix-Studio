@@ -18,9 +18,13 @@ class HistoryService:
             raw = self._client.get_history(size=size)
             self.last_fetch_succeeded = True
             return [HistoryEntry.from_dict(h) for h in raw]
+        except NotImplementedError as e:
+            self.last_fetch_succeeded = False
+            self._logger.info("Playback-history listing unavailable; using track metadata: %s", e)
+            return []
         except Exception as e:
             self.last_fetch_succeeded = False
-            self._logger.error(f"Failed to fetch history: {e}")
+            self._logger.error("Failed to fetch history: %s", e)
             return []
 
     def prepare_context(self, history: List[HistoryEntry], all_songs: List[Song], now: datetime) -> Dict[str, int]:
