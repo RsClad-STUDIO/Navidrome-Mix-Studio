@@ -41,7 +41,7 @@ class LibraryService:
         """アルバム一覧を取得し、モデルのリストとして返します。
 
         Args:
-            size (int): 取得件数
+            size (Optional[int]): 取得上限。Noneの場合はページングして全件取得します。
 
         Returns:
             List[Album]: アルバムのリスト
