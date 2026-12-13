@@ -641,7 +641,7 @@ class RegressionFixTests(unittest.TestCase):
         self.assertEqual(final, [existing])
         self.assertEqual(refilled, [])
 
-    def test_navidrome_history_raises_when_all_history_endpoints_fail(self):
+    def test_navidrome_history_listing_is_explicitly_unsupported(self):
         client = NavidromeClient("http://example.test", "user", "pass")
         client._request = Mock(side_effect=RuntimeError("404 Not Found"))
         with self.assertRaises(RuntimeError):
