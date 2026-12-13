@@ -280,6 +280,35 @@ class EngineAuditFollowupTests(unittest.TestCase):
         self.assertEqual(ReportTab.format_artist_diversity(stats), "(7 / 9)")
         self.assertEqual(ReportTab.format_album_diversity(stats), "(8 / 10)")
 
+    def test_diversity_capacity_uses_post_purge_candidate_pool(self):
+        eligible = [
+            Song(id="eligible-1", title="One", artist="Artist A", album="Album A"),
+            Song(id="eligible-2", title="Two", artist="Artist A", album="Album A"),
+        ]
+        purged = [
+            Song(id="purged-1", title="Three", artist="Artist B", album="Album B"),
+            Song(id="purged-2", title="Four", artist="Artist C", album="Album C"),
+        ]
+        scores = [self.score(song) for song in eligible]
+        stats = StatisticsCollector().collect(
+            "Daily Mix",
+            2,
+            eligible + purged,
+            eligible,
+            scores,
+            eligible,
+            eligible,
+            [],
+            {},
+            {},
+            0,
+            {},
+        )
+        self.assertEqual(stats.diversity.total_artists, 1)
+        self.assertEqual(stats.diversity.total_albums, 1)
+        self.assertEqual(stats.diversity.ratio_artist, 100.0)
+        self.assertEqual(stats.diversity.ratio_album, 100.0)
+
     def test_live_filter_does_not_exclude_long_non_live_tracks(self):
         long_non_live = Song(
             id="long",
