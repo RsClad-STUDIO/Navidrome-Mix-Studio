@@ -85,6 +85,8 @@ class NavidromeClient:
         params: dict[str, str] | None = None,
         *,
         raise_on_error: bool = False,
+        method: str = "GET",
+        form_data: list[tuple[str, str]] | None = None,
     ) -> dict[str, Any]:
         """汎用リクエスト。通常は安全に空応答へ変換し、完全取得処理では例外を通知する。"""
         if not self.server_url:
@@ -97,7 +99,14 @@ class NavidromeClient:
             req_params.update(params)
 
         try:
-            resp = requests.get(url, params=req_params, timeout=30)
+            request_method = method.upper()
+            if request_method == "POST":
+                body = list(req_params.items()) + (form_data or [])
+                resp = requests.post(url, data=body, timeout=30)
+            elif request_method == "GET":
+                resp = requests.get(url, params=req_params, timeout=30)
+            else:
+                raise ValueError("Unsupported HTTP method: " + method)
             if resp.status_code == 404:
                 message = f"Navidrome API endpoint not found: {endpoint}"
                 if raise_on_error:
@@ -302,29 +311,16 @@ class NavidromeClient:
             "the supported Subsonic API; use song playCount/played metadata."
         )
 
-    def _post_request(self, endpoint: str, params: list[tuple[str, str]]) -> dict[str, Any]:
-        """フォームURLエンコードPOSTでSubsonic APIを呼び出す。"""
-        if not self.server_url:
-            raise RuntimeError("Navidrome server URL is empty")
-        url = self.server_url + "/rest/" + endpoint
-        form_data = list(self._get_base_params().items()) + params
-        response = requests.post(url, data=form_data, timeout=30)
-        response.raise_for_status()
-        payload = response.json()
-        sub = payload.get("subsonic-response", {})
-        if sub.get("status") != "ok":
-            error = sub.get("error") or {}
-            raise RuntimeError(
-                "Navidrome API Error (" + endpoint + "): "
-                + error.get("message", "Unknown API error")
-            )
-        return sub
-
     def create_playlist(self, name: str, song_ids: list[str]) -> dict[str, Any] | None:
         """フォームPOSTで新しいプレイリストを作成します。"""
         params = [("name", name)] + [("songId", sid) for sid in song_ids]
         try:
-            sub = self._post_request("createPlaylist", params)
+            sub = self._request(
+                "createPlaylist",
+                raise_on_error=True,
+                method="POST",
+                form_data=params,
+            )
             self._logger.info("Playlist '%s' created successfully.", name)
             return sub.get("playlist", {})
         except (requests.RequestException, ValueError, TypeError, AttributeError, RuntimeError) as e:
@@ -338,7 +334,12 @@ class NavidromeClient:
         params = [("playlistId", playlist_id), ("name", name)]
         params.extend(("songId", sid) for sid in song_ids)
         try:
-            self._post_request("createPlaylist", params)
+            self._request(
+                "createPlaylist",
+                raise_on_error=True,
+                method="POST",
+                form_data=params,
+            )
             self._logger.info("Playlist '%s' updated successfully.", name)
             return {"id": playlist_id, "name": name}
         except (requests.RequestException, ValueError, TypeError, AttributeError, RuntimeError) as e:
