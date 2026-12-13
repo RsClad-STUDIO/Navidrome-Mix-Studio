@@ -116,6 +116,7 @@ class ApplicationConnectionSwitchTests(unittest.TestCase):
         app._scheduler_service = Mock()
         app._qapp = Mock()
         app._qapp.exec.return_value = 0
+        app._apply_scheduler_settings = Mock()
 
         self.assertEqual(app.run(), 0)
 
