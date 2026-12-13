@@ -65,6 +65,7 @@ class ScoringCalculator:
             song, max_play_count=max_play_count
         )
         favorite = self._favorite.calculate(song)
+        similarity = 100.0 if getattr(song, "similarity_hint", False) else 0.0
         random_value = self._random.calculate(song)
 
         total = (
@@ -72,6 +73,7 @@ class ScoringCalculator:
             + popularity * self.w_play_count
             + favorite * self.w_favorite
             + 100.0 * self.w_diversity_base
+            + similarity * 0.05
             + random_value
         )
 
@@ -79,6 +81,7 @@ class ScoringCalculator:
             "recency_score": recency,
             "popularity_score": popularity,
             "favorite_score": favorite,
+            "similarity_score": similarity,
             "random_score": random_value,
             "total_score": max(0.0, total),
         }
