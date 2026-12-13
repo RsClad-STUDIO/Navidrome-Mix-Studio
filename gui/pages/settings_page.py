@@ -1,18 +1,34 @@
 """Phase 13.4: SettingsPage - Final Polished version."""
 
 from typing import TYPE_CHECKING
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGroupBox, QGridLayout,
-    QLabel, QLineEdit, QPushButton, QComboBox, QMessageBox,
-    QCheckBox, QSpinBox, QTimeEdit, QTabWidget, QScrollArea
-)
+
 from PySide6.QtCore import QTime, Qt
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QTabWidget,
+    QTimeEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
 from api.navidrome_client import NavidromeClient
 from gui.dialogs.about_dialog import AboutDialog
 from models.server_profile import ServerProfile
-from services.translation import tr, TKey, TranslationManager
+from services.translation import TKey, TranslationManager, tr
+
 if TYPE_CHECKING:
     from core.context import AppContext
+
 
 class SettingsPage(QWidget):
     def __init__(self, context: "AppContext") -> None:

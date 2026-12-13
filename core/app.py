@@ -1,6 +1,8 @@
 """アプリケーション全体のライフサイクルを管理するモジュール。 (Phase 13.1 対応)"""
 
 import sys
+
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from api.navidrome_client import NavidromeClient
@@ -9,20 +11,19 @@ from config.settings import Settings
 from core.context import AppContext
 from core.logger import setup_logger
 from engine.mix_generator import MixGenerator
-from services.library_analyzer import LibraryAnalyzer
 from gui.main_window import MainWindow
 from services.analysis_service import AnalysisService
 from services.blacklist_service import BlacklistService
 from services.favorites_service import FavoritesService
 from services.history_service import HistoryService
+from services.library_analyzer import LibraryAnalyzer
 from services.library_service import LibraryService
+from services.mix_history_service import MixHistoryService
 from services.mix_service import MixService
 from services.playlist_service import PlaylistService
 from services.preset_service import PresetService
 from services.scheduler_service import SchedulerService
-from services.mix_history_service import MixHistoryService
 from services.translation import TranslationManager
-from PySide6.QtGui import QIcon
 
 class Application:
     """アプリケーションの初期化および実行を管理するクラス。"""

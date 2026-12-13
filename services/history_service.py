@@ -1,8 +1,9 @@
 import logging
 from datetime import datetime
 
-from models.song import Song
 from models.history import HistoryEntry
+from models.song import Song
+
 
 class HistoryService:
     """再生履歴の取得およびコンテキスト構築を担当するサービス。"""
