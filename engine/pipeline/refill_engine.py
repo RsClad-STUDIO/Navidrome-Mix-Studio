@@ -1,5 +1,5 @@
 import random
-from typing import Dict, List, Tuple
+
 
 from engine.filters.album_filter import AlbumFilter
 from engine.filters.artist_filter import ArtistFilter
@@ -19,7 +19,7 @@ class RefillEngine:
         limit: int,
         preset_name: str,
         days_map: dict,
-        filter_config: dict = None,
+        filter_config: dict | None = None,
         history_available: bool = False,
         history_empty: bool = False,
     ) -> tuple[list[Song], list[Song]]:

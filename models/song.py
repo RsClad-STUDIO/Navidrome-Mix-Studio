@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 
 @dataclass
@@ -56,13 +56,13 @@ class Song:
         last_played = None
         if last_played_raw:
             try:
-                dt = datetime.fromisoformat(str(last_played_raw).replace("Z", "+00:00"))
+                dt = datetime.fromisoformat(str(last_played_raw))
                 # Convert aware timestamps to local time before dropping tzinfo,
                 # matching HistoryService's local-naive comparison convention.
                 if dt.tzinfo is not None:
                     dt = dt.astimezone().replace(tzinfo=None)
                 last_played = dt
-            except Exception:
+            except (ValueError, TypeError, OverflowError):
                 last_played = None
 
         raw_play_count = data.get("playCount")

@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from typing import List, Dict, Optional
+
 from models.song import Song
 from models.history import HistoryEntry
 
@@ -22,7 +22,7 @@ class HistoryService:
             self.last_fetch_succeeded = False
             self._logger.info("Playback-history listing unavailable; using track metadata: %s", e)
             return []
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self.last_fetch_succeeded = False
             self._logger.error("Failed to fetch history: %s", e)
             return []
@@ -37,11 +37,12 @@ class HistoryService:
             p_at = getattr(h, "played_at", None) or getattr(h, "played", None)
             if sid and p_at:
                 try:
-                    dt = self._make_naive(p_at if isinstance(p_at, datetime) else datetime.fromisoformat(str(p_at).replace('Z', '+00:00')))
+                    dt = self._make_naive(p_at if isinstance(p_at, datetime) else datetime.fromisoformat(str(p_at)))
                     diff = max(0, (now - dt).days)
                     if sid not in days_map or diff < days_map[sid]:
                         days_map[sid] = diff
-                except Exception: continue
+                except (ValueError, TypeError, OverflowError) as exc:
+                    self._logger.debug("Skipping invalid history timestamp: %s", exc)
 
         # B: 楽曲メタデータからの再構築
         for s in all_songs:

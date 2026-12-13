@@ -6,7 +6,7 @@ import re
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, ClassVar
 
 from utils.credential_store import WindowsCredentialStore
 
@@ -16,7 +16,7 @@ class CredentialTargetError(ValueError):
 
 
 class Settings:
-    DEFAULT_SETTINGS: dict[str, Any] = {
+    DEFAULT_SETTINGS: ClassVar[dict[str, Any]] = {
         "language": "ja",
         "connection": {"server_url": "", "username": ""},
         "window": {"width": 1100, "height": 700, "maximized": False},
@@ -148,7 +148,7 @@ class Settings:
             elif target:
                 try:
                     password = self._credential_store.get_password(target)
-                except Exception as exc:
+                except (RuntimeError, ValueError) as exc:
                     self._logger.warning("Credential lookup failed for a server profile: %s", exc)
                     password = None
                 if password is None:

@@ -78,7 +78,7 @@ class Application:
         if self._client.server_url:
             try:
                 self._favorites_service.sync_favorites()
-            except Exception as e:
+            except (RuntimeError, ValueError, TypeError, AttributeError) as e:
                 self._logger.warning(f"Initial favorites sync failed: {e}")
 
         # 5. エンジンとメインサービスの初期化
@@ -183,7 +183,7 @@ class Application:
             if client.server_url:
                 try:
                     favorites_service.sync_favorites()
-                except Exception as exc:
+                except (RuntimeError, ValueError, TypeError, AttributeError) as exc:
                     self._logger.warning("Favorites sync after connection switch failed: %s", exc)
 
             mix_generator = MixGenerator(

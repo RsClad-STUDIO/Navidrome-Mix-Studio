@@ -1,6 +1,6 @@
 """Phase 13.4: SettingsPage - Final Polished version."""
 
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGroupBox, QGridLayout,
     QLabel, QLineEdit, QPushButton, QComboBox, QMessageBox,
@@ -351,7 +351,7 @@ class SettingsPage(QWidget):
                     )
                     try:
                         result = candidate.test_connection()
-                    except Exception as exc:
+                    except (RuntimeError, ValueError, TypeError, AttributeError, KeyError) as exc:
                         result = None
                         connection_error = str(exc)
                     if result is not None and result.success:
@@ -366,7 +366,7 @@ class SettingsPage(QWidget):
 
         try:
             s.save()
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError, TypeError) as exc:
             if connection_candidate:
                 connection_candidate.close()
             QMessageBox.critical(
@@ -381,7 +381,7 @@ class SettingsPage(QWidget):
                 refresh_status = getattr(main_window, "retranslate_ui", None)
                 if callable(refresh_status):
                     refresh_status()
-            except Exception as exc:
+            except (RuntimeError, AttributeError, TypeError) as exc:
                 connection_candidate.close()
                 connection_error = (
                     "設定は保存しましたが、実行中の接続先を切り替えられませんでした。"

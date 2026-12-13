@@ -2,7 +2,7 @@
 
 import hashlib
 import logging
-from typing import Optional, Set
+
 
 from api.navidrome_client import NavidromeClient
 from cache.cache_manager import CacheManager
@@ -97,7 +97,7 @@ class FavoritesService:
 
         try:
             extensions = self._client.get_open_subsonic_extensions()
-        except Exception as exc:
+        except (RuntimeError, ValueError, TypeError, AttributeError, KeyError) as exc:
             self._logger.debug("Could not detect similarity extensions: %s", exc)
             return set()
 

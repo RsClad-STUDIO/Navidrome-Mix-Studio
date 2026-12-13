@@ -1,7 +1,7 @@
 """ライブラリ（楽曲、アーティスト、アルバム）の取得・キャッシュ管理サービス。"""
 
 import logging
-from typing import List, Optional
+
 
 from api.navidrome_client import NavidromeClient
 from models.album import Album
@@ -28,12 +28,12 @@ class LibraryService:
         """全アーティスト一覧を取得し、モデルのリストとして返します。
 
         Returns:
-            List[Artist]: アーティストのリスト
+            list[Artist]: アーティストのリスト
         """
         try:
             raw_artists = self._client.get_artists()
             return [Artist.from_dict(a) for a in raw_artists]
-        except Exception as e:
+        except (RuntimeError, ValueError, TypeError) as e:
             self._logger.error(f"Failed to fetch artists: {e}")
             return []
 
@@ -44,7 +44,7 @@ class LibraryService:
             size (Optional[int]): 取得上限。Noneの場合はページングして全件取得します。
 
         Returns:
-            List[Album]: アルバムのリスト
+            list[Album]: アルバムのリスト
         """
         try:
             raw_albums = self._client.get_albums(size=size)
