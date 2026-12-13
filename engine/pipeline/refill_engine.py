@@ -79,9 +79,9 @@ class RefillEngine:
                     eligible = music_score.play_count >= ForgottenMixConfig.PLAY_COUNT_MIN and days_unplayed > ForgottenMixConfig.NON_FAVORITE_DAYS_LIMIT
                     source_tag = "recent"
             else:
-                # Bootstrap never-played tracks only when the history endpoint
-                # succeeded and explicitly returned an empty history. Song-level
-                # lastPlayed metadata must not block this zero-history fallback.
+                # Bootstrap never-played tracks only when complete per-track
+                # playback metadata is available. An unsupported/failed history
+                # listing must never be mistaken for a confirmed empty library.
                 allow_unplayed_fallback = (
                     preset_name == "Favorites Mix"
                     or (
