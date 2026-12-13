@@ -141,7 +141,11 @@ class MixGenerator:
         unique_candidates = self._unique_by_id(raw_candidates)
         all_filtered = div_engine.apply(unique_candidates)
 
-        strat_songs = all_filtered[:limit]
+        strat_songs = (
+            self._select_daily_candidates(all_filtered, limit)
+            if "Daily" in preset_name
+            else all_filtered[:limit]
+        )
         if "Forgotten" in preset_name:
             self._logger.info(
                 "Forgotten selection stages: raw=%d unique=%d "
@@ -193,6 +197,47 @@ class MixGenerator:
             for song in songs
         )
         return True, is_empty
+
+    @staticmethod
+    def _select_daily_candidates(candidates: list[Song], limit: int) -> list[Song]:
+        """Apply Daily Mix slot caps after diversity filtering, then use fallbacks."""
+        if limit <= 0:
+            return []
+
+        favorite = int(limit * DailyMixConfig.RATIO_FAVORITE)
+        recent = int(limit * DailyMixConfig.RATIO_RECENT)
+        boost = int(limit * DailyMixConfig.RATIO_BOOST)
+        past = int(limit * DailyMixConfig.RATIO_PAST)
+        quotas = {
+            "favorite": favorite,
+            "recent": recent,
+            "boost": boost,
+            "play_count": past,
+            "discovery": max(0, limit - favorite - recent - boost - past),
+        }
+        bucket_for_source = {
+            "favorite": "favorite",
+            "recent": "recent",
+            "similarity_album": "boost",
+            "similarity_artist": "boost",
+            "play_count": "play_count",
+            "discovery": "discovery",
+        }
+
+        selected = []
+        overflow = []
+        counts = {key: 0 for key in quotas}
+        for song in candidates:
+            bucket = bucket_for_source.get(getattr(song, "selection_source", None))
+            if bucket is None or counts[bucket] >= quotas[bucket]:
+                overflow.append(song)
+                continue
+            selected.append(song)
+            counts[bucket] += 1
+
+        if len(selected) < limit:
+            selected.extend(overflow[:limit - len(selected)])
+        return selected[:limit]
 
     def _unique_by_id(self, songs: list[Song]) -> list[Song]:
         seen, unique = set(), []

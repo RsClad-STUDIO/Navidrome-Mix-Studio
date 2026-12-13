@@ -43,7 +43,9 @@ class AlbumFilter:
             norm_title = None
             if self.filter_versions:
                 norm_title = TitleNormalizer.normalize(s.title)
-                if norm_title in seen_titles:
+                artist_key = TitleNormalizer.normalize(s.artist) or (s.artist_id or "")
+                duplicate_key = (artist_key, norm_title)
+                if duplicate_key in seen_titles:
                     continue
 
             album_key = s.album or "Unknown Album"
@@ -53,7 +55,7 @@ class AlbumFilter:
             # A candidate rejected by the album cap must not reserve its title;
             # a later copy from another album may still be eligible.
             if norm_title is not None:
-                seen_titles.add(norm_title)
+                seen_titles.add(duplicate_key)
 
             selected.append(s)
             album_counts[album_key] += 1

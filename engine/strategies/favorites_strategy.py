@@ -12,7 +12,8 @@ class FavoritesStrategy(BaseStrategy):
     def generate(self, scored_list: list[MusicScore], days_map: dict[str, int], limit: int, clean_pool: list[Song], context: dict[str, Any]) -> list[Song]:
         raw_candidates = []
         favs = [ms for ms in scored_list if ms.song.starred]
-        n_fav = int(limit * FavoritesMixConfig.RATIO_FAVORITE)
+        requested_limit = max(0, int(context.get("requested_limit", limit)))
+        n_fav = int(requested_limit * FavoritesMixConfig.RATIO_FAVORITE)
         
         for ms in favs[:n_fav]:
             ms.song.selection_source = "favorite"

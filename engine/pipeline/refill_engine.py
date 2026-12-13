@@ -77,7 +77,11 @@ class RefillEngine:
                 continue
 
             if "Discovery" in preset_name:
-                eligible = not song.starred and music_score.play_count < DiscoveryMixConfig.PLAY_COUNT_THRESHOLD_INITIAL
+                eligible = (
+                    not song.starred
+                    and song.play_count_known
+                    and music_score.play_count < DiscoveryMixConfig.PLAY_COUNT_THRESHOLD_INITIAL
+                )
                 source_tag = "discovery"
             elif "Forgotten" in preset_name:
                 forgotten_scanned += 1
@@ -100,8 +104,10 @@ class RefillEngine:
                     )
                 )
                 eligible = not song.starred and (
-                    music_score.play_count >= 1
-                    or (allow_unplayed_fallback and music_score.play_count == 0)
+                    song.play_count_known and (
+                        music_score.play_count >= 1
+                        or (allow_unplayed_fallback and music_score.play_count == 0)
+                    )
                 )
                 source_tag = "discovery"
 
