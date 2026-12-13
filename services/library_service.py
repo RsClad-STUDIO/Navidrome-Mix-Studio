@@ -37,7 +37,7 @@ class LibraryService:
             self._logger.error(f"Failed to fetch artists: {e}")
             return []
 
-    def fetch_albums(self, size: int = 500) -> List[Album]:
+    def fetch_albums(self, size: Optional[int] = None) -> List[Album]:
         """アルバム一覧を取得し、モデルのリストとして返します。
 
         Args:
