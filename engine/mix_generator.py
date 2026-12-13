@@ -224,7 +224,7 @@ class MixGenerator:
 
     @staticmethod
     def _playback_metadata_status(songs: list[Song]) -> tuple[bool, bool]:
-        """Return (available, empty) using complete per-track playCount metadata."""
+        """Return (available, empty) using complete per-track playback metadata coverage."""
         if not songs or not all(
             getattr(song, "play_count_known", False)
             or song.last_played is not None
