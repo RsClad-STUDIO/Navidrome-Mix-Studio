@@ -7,6 +7,7 @@ from engine.factory.strategy_factory import StrategyFactory
 from engine.filters.diversity_engine import DiversityEngine
 from engine.pipeline.candidate_pipeline import CandidatePipeline
 from engine.pipeline.refill_engine import RefillEngine
+from engine.strategies.strategy_config import DailyMixConfig
 from engine.reporting.report_formatter import ReportFormatter
 from engine.reporting.statistics_collector import StatisticsCollector
 from models.song import Song
